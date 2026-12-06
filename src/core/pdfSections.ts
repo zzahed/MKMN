@@ -166,7 +166,10 @@ export function parseLocatorReply(reply: string, count: number): number[] | null
   // a reply naming a section that does not exist was guessed, not read from the outline:
   // its other numbers are no better, so the ranking's own order takes over
   if (all.some((n) => n < 1 || n > count)) return null;
-  const uniq = [...new Set(all.map((n) => n - 1))].slice(0, 4);
+  const uniq = [...new Set(all.map((n) => n - 1))];
+  // so was a reply naming more sections than the 4 asked for: Qwen3-8B counted up the outline
+  // ("1, 2, 3, 4, 5, 6, 7, 8") and its first four were taken as picks
+  if (uniq.length > 4) return null;
   return uniq.length ? uniq : null;
 }
 

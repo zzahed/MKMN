@@ -470,6 +470,14 @@ describe("pdf locator", () => {
     expect(parseLocatorReply("2, 5, 30", 12)).toBeNull(); // a section that does not exist: guessed
     expect(parseLocatorReply("<think>\n\n</think>\n\nall", 12)).toHaveLength(12);
   });
+  it("takes a reply that names more sections than the 4 asked for as a guess", () => {
+    // recorded: qualcomm/Qwen3-8B, the same Aramco question, counted up the outline; every
+    // number existed, the first four were taken as picks and the results page never rode
+    expect(parseLocatorReply("1, 2, 3, 4, 5, 6, 7, 8, ", 12)).toBeNull();
+    expect(parseLocatorReply("3, 8, 12, 11, 2", 12)).toBeNull();
+    expect(parseLocatorReply("3, 8, 12, 11", 12)).toEqual([2, 7, 11, 10]);
+    expect(parseLocatorReply("3, 3, 8", 12)).toEqual([2, 7]); // a repeat is still one section
+  });
   it("keeps only the located chapter of the newest question", async () => {
     const msgs = [
       { role: "user" as const, content: `${wrapPdfDoc("c.pdf", text, 4000)}\n\nWhat is a sequence?` },
