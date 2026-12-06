@@ -24,7 +24,7 @@ and they do not develop, sponsor or endorse it.
 
 Release status: v0.0.2 (latest published stable; [notes](docs/releases/RELEASE_NOTES_v0.0.2.md))
 
-Release candidate: v0.0.3-rc.4 for the controlled HUMAIN pilot. See the [candidate notes](docs/releases/RELEASE_NOTES_v0.0.3-rc.4.md) for changes and installer verification. The [latest public stable release](https://github.com/zzahed/MKMN/releases/latest) is v0.0.2.
+Release candidate: v0.0.3-rc.5 for the controlled HUMAIN pilot. See the [candidate notes](docs/releases/RELEASE_NOTES_v0.0.3-rc.5.md) for changes and installer verification. The [latest public stable release](https://github.com/zzahed/MKMN/releases/latest) is v0.0.2.
 
 MKMN AI is a personal AI workspace built to explore and demonstrate what
 HUMAIN's Snapdragon X2 Elite laptop can do. It runs AI models directly on the
