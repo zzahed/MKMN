@@ -2,7 +2,11 @@
 
 **Current release: v0.0.2**
 
-**Current candidate: v0.0.3-rc.4** (controlled pilot). [Candidate notes](releases/RELEASE_NOTES_v0.0.3-rc.4.md).
+**Current candidate: v0.0.3-rc.5** (controlled pilot). [Candidate notes](releases/RELEASE_NOTES_v0.0.3-rc.5.md).
+
+## 0.0.3-rc.5 — Better answers from project files
+
+Questions about a project's files find the right pages more often on the larger NPU models, the results page is no longer pushed out by a near match, and a model that spends its whole answer on thinking is asked again without it. [Candidate notes](releases/RELEASE_NOTES_v0.0.3-rc.5.md).
 
 ## 0.0.3-rc.4 — Faster presentations and clearer chat answers
 
