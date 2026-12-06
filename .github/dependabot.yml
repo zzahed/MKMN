@@ -21,3 +21,8 @@ updates:
     directory: /
     schedule: { interval: weekly }
     open-pull-requests-limit: 5
+    groups:
+      # every github/codeql-action step must stay on the same version: CodeQL refuses to
+      # run when init and analyze differ, so one bump alone always failed (#84, #85)
+      codeql-action:
+        patterns: ["github/codeql-action*"]
