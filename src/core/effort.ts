@@ -50,7 +50,7 @@ export function stageEffort(sid: string, tokPerSec?: number | null): Effort {
   if (/:(?:brief|look):/.test(sid)) return "off";
   // the slide writer and the deck's summary write to a plan already made: measured on rc.4, two slides thought through
   // the whole 2048-token answer limit (112 s and 119 s) and came back empty, two more thought 800 tokens for 50 of text
-  if (/:slide\d+:|:deckexplain$/.test(sid)) return "off";
+  if (/:slide\d+:/.test(sid) || /:deckexplain$/.test(sid)) return "off";
   // thinking costs minutes at the speed of a small model on this chip: it is only worth it where tokens come fast
   return /:(?:repair|fix)(?::|$)/.test(sid) && (tokPerSec ?? 0) >= 20 ? "medium" : "low";
 }
