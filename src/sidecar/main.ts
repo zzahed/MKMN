@@ -86,6 +86,7 @@ import type { Artifact, ChatEvent, RunEvent, ScheduledTask } from "../shared/typ
 import type { CatalogEntry, ChatMessage, ChatOptions, ContentPart, FriendlyError, HardwareProfile, InstallProgress, InstalledModel, Settings, SpeakChunk, VoiceDownloadProgress, VoiceSettings, VoiceStatus } from "../shared/types";
 import type { HardwareConfigFile } from "../shared/api";
 import { registerHumain, fuseConnection, fuseSearchContext, sourcesBlock } from "./humain";
+import { registerMcp } from "./mcp";
 import { registerVoice } from "./register/voice";
 import { registerKnowledge } from "./register/knowledge";
 import { registerTasks } from "./register/tasks";
@@ -1389,6 +1390,8 @@ const sidecarHost: ChatHost = {
   },
   recordSpeed,
   folderOf: (opts) => (typeof opts.projectFolder === "string" && opts.projectFolder.trim() ? opts.projectFolder : null),
+  // the tool servers the person added in Settings (MCP): each call asks in the host's dialog first
+  mcpTools: () => mcpManager.chat(settings().mcpServers, confirmRun),
   // figures are drawn in the webview; until the bridge offers them, a diagram is reported as
   // "could not be drawn" and the slide keeps its text. There is no slide renderer either:
   // renderSlide is left out on purpose (the host cannot draw slides), so the deck build says
@@ -1431,6 +1434,7 @@ const sidecarHost: ChatHost = {
 };
 
 const humainChat = registerHumain(dispatcher, path.dirname(settingsFile()), settings);
+const mcpManager = registerMcp(dispatcher, path.dirname(settingsFile()), process.env.MKMN_APP_VERSION ?? "0.0.0");
 
 dispatcher.register("chat", (id: string, modelId: string, messages: ChatMessage[], opts: ChatOptions) => {
   // fire and forget: the events stream out as `chat` events; the answer ends with a `done` or an `error`
@@ -2548,6 +2552,8 @@ dispatcher.register("appShutdown", () => {
   // program running otherwise).
   for (const r of runs.values()) { try { r.kill(); } catch { /* already exited */ } }
   runs.clear();
+  // Tool servers (MCP): their programs and process trees.
+  try { mcpManager.closeAll(); } catch { /* already closed */ }
   // Voice: cancel in-flight model downloads and stop the worker (its pending
   // transcribe/speak calls reject with "The voice engine stopped").
   try { voice.cancelAllDownloads(); } catch { /* no downloads */ }

@@ -1383,3 +1383,11 @@ button.link:hover { filter: brightness(1.1); }
   width: 100%;
   min-width: 0;
 }
+
+/* Settings > Tool servers (MCP) */
+.mcp-server { border-top: 1px solid var(--border); padding: 8px 0; }
+.mcp-server .row { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0; }
+.mcp-tools { margin: 4px 0 0 18px; padding: 0; }
+.mcp-form { display: flex; flex-direction: column; gap: 6px; max-width: 560px; }
+.mcp-form textarea { font-family: var(--mono, monospace); }
+.mcp-form .row { display: flex; gap: 6px; }

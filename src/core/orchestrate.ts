@@ -3,6 +3,7 @@ import { withAnswer } from "./chat";
 import { badCitations } from "./websearch";
 import { MAX_FOLDER_ROUNDS, describeCall, folderResult, folderResultsMessage, parseFolderCalls, type FolderCall } from "./folderTools";
 import { fileOfRef } from "./wikimedia";
+import { MAX_MCP_ROUNDS, describeMcpCall, mcpResult, mcpResultsMessage, parseMcpCalls, type McpCall } from "./mcpTools";
 import { MAX_AGENT_ROUNDS, WORKER_INSTRUCTIONS, parseImageQueries, parseSearches, parseSubagents, toolResultsMessage } from "./agents";
 
 export interface OrchestrateOptions {
@@ -18,6 +19,8 @@ export interface OrchestrateOptions {
   images?: (query: string) => Promise<{ text: string; display: string; files?: string[] }>;
   /** Runs one look into the project's folder (list, read, search). Throws a readable message when it fails. */
   folder?: (call: FolderCall) => Promise<string> | string;
+  /** Runs one tool-server call the model asked for, after the user approved it. Throws a readable message (declined, failed). */
+  mcp?: (call: McpCall) => Promise<string>;
   /** Wraps one sub-agent's whole stream in a run of the agent's own (the
    * work): while the stream works, its model calls journal into that run and its settle()
    * decides the agent's verdict; the events are unchanged. Absent (bench, a host without
@@ -59,9 +62,10 @@ export async function* orchestrate(o: OrchestrateOptions): AsyncGenerator<ChatEv
     const calls = o.subagents && round < MAX_AGENT_ROUNDS ? parseSubagents(answer) : [];
     const queries = o.search && round < MAX_AGENT_ROUNDS ? parseSearches(answer) : [];
     const looks = o.folder && round < MAX_FOLDER_ROUNDS ? parseFolderCalls(answer) : [];
+    const toolCalls = o.mcp && round < MAX_MCP_ROUNDS ? parseMcpCalls(answer) : [];
     let pics = o.images && round < MAX_AGENT_ROUNDS ? parseImageQueries(answer) : [];
     let invented = "";
-    if (o.images && !pics.length && !calls.length && !queries.length && !looks.length && !redone && round < MAX_AGENT_ROUNDS) {
+    if (o.images && !pics.length && !calls.length && !queries.length && !looks.length && !toolCalls.length && !redone && round < MAX_AGENT_ROUNDS) {
       // a picture placed without the list that named it: the file name is made up and the text describes a picture nobody saw
       const bad = [...answer.matchAll(/!\[([^\]]*)\]\((wikimedia:[^)]+)\)/gi)].map((m) => ({ alt: m[1], file: fileOfRef(m[2]) })).find((r) => r.file && !offered.has(r.file.toLowerCase()));
       if (bad) {
@@ -71,7 +75,7 @@ export async function* orchestrate(o: OrchestrateOptions): AsyncGenerator<ChatEv
         yield { id: o.id, type: "retract", keep: 0 };
       }
     }
-    if (!calls.length && !queries.length && !looks.length && !pics.length) {
+    if (!calls.length && !queries.length && !looks.length && !toolCalls.length && !pics.length) {
       if (searched) {
         const bad = badCitations(answer, sources);
         if (bad.length) yield { id: o.id, type: "notice", text: sources ? `The answer cites ${bad.map((n) => `[${n}]`).join(", ")}, which is not among the ${sources} sources found. Treat those claims as unverified.` : "The answer cites web sources, but no web search succeeded. Treat those citations as made up." };
@@ -143,6 +147,26 @@ export async function* orchestrate(o: OrchestrateOptions): AsyncGenerator<ChatEv
       }
       yield { id: o.id, type: "agent", agent: { ...card } };
     }
+    const used: string[] = [];
+    for (const tc of toolCalls) {
+      if (o.signal?.aborted) throw new Error("aborted");
+      const card: AgentRun = { ...describeMcpCall(tc), index: agentCount++, status: "running", output: "" };
+      yield { id: o.id, type: "agent", agent: { ...card } };
+      try {
+        if (tc.invalid) throw new Error(tc.invalid);
+        const body = await o.mcp!(tc);
+        card.output = body.length > 4000 ? `${body.slice(0, 4000)}
+[…]` : body;
+        card.status = "done";
+        used.push(mcpResult(tc, body));
+      } catch (e) {
+        if (o.signal?.aborted) throw e;
+        card.status = "error";
+        card.error = (e as Error).message;
+        used.push(mcpResult(tc, card.error, true));
+      }
+      yield { id: o.id, type: "agent", agent: { ...card } };
+    }
     const shown: string[] = [];
     for (const q of pics) {
       if (o.signal?.aborted) throw new Error("aborted");
@@ -165,7 +189,7 @@ export async function* orchestrate(o: OrchestrateOptions): AsyncGenerator<ChatEv
     yield { id: o.id, type: "answer", text: "\n\n" };
     const other = calls.length || queries.length ? toolResultsMessage(results, found, !!queries.length && failures === queries.length) : "";
     const pictures = shown.length ? `${invented ? `Your last answer used a picture file "${invented}" that is not on any list: it does not exist, so that answer was discarded. ` : ""}${shown.join("\n\n")}\n\nNow write your answer. Put the picture you choose (two at most) on a line of its own where it belongs, as ![caption](wikimedia:FILE NAME). Use only names listed above, or none.` : "";
-    const content = [other, seen.length ? folderResultsMessage(seen, round + 1 >= MAX_FOLDER_ROUNDS) : "", pictures].filter(Boolean).join("\n\n");
+    const content = [other, seen.length ? folderResultsMessage(seen, round + 1 >= MAX_FOLDER_ROUNDS) : "", used.length ? mcpResultsMessage(used, round + 1 >= MAX_MCP_ROUNDS) : "", pictures].filter(Boolean).join("\n\n");
     messages = [...messages, { role: "assistant", content: answer }, { role: "user", content }];
   }
   yield { id: o.id, type: "done", stats: total };
