@@ -38,7 +38,7 @@ import { compactConversation, compacted, foldedText, isValidSummary, KEEP_SHARE,
 import { digestOf, isFilesMessage, isMemoMessage } from "./memo";
 import { promptTokens, tokensOf } from "./context";
 import { DESCRIBE_INSTRUCTIONS, describePrompt, describers, imageBlock, imageKey, imageLost, imagesOf, swapImages } from "./vision";
-import { hasPdfDocs, locatorMessages, parseLocatorReply, questionOf, resolvePdfDocs } from "./pdfSections";
+import { hasPdfDocs, locatorAnswer, locatorMessages, parseLocatorReply, questionOf, resolvePdfDocs } from "./pdfSections";
 import { improve } from "./improve";
 import { artifactsIn, stripPromptLeak } from "./artifacts";
 import { mergeFiles } from "./bundle";
@@ -66,7 +66,7 @@ import { filesHashOf, scriptOf, tokenize } from "./knowledge/index";
 import type { Embedder } from "./knowledge/embed";
 import { openVectorIndex } from "./knowledge/vectors";
 import { vectorEmbedder } from "./knowledge/vectorModel";
-import { COVERAGE_MIN, locatorMessagesFor, mergeByBestRank, outlineLines, packSections, placeOf, QUERY_STOP, queryCoverage, STRONG_COVERAGE, STRONG_MAX, STRONG_OUTLINE_CHARS, STRONG_RATIO, type RetrSection } from "./knowledge/retrieve";
+import { COVERAGE_MIN, locatorMessagesFor, mergeByBestRank, outlineLines, packSections, placeOf, QUERY_STOP, queryCoverage, STRONG_COVERAGE, STRONG_MAX, STRONG_OUTLINE_CHARS, STRONG_RATIO, wholeFirst, type RetrSection } from "./knowledge/retrieve";
 import { citeAnswer, citationGuardStep, unsupportedFigures, unsupportedNotice, type CitedSection } from "./cite";
 import { FOUNDRY_MIN_TOKENS } from "./benchRunner";
 import { appendInstructions, type InstructionBlock, type Relevance } from "./prompts";
@@ -317,6 +317,9 @@ export async function collect(host: ChatHost, entry: CatalogEntry, srv: Served, 
       endpoint: srv.endpoint || DEFAULT_ENDPOINT, model: srv.model ?? host.servedName(entry), messages: e.messages, id,
       sampling: maxTokens ? { ...codeSampling(entry.sampling), max_tokens: shortReplyTokens(entry, maxTokens) } : codeSampling(entry.sampling), signal, body: e.body, thinkOpen: support === "always", nctx: srv.status().nctx ?? 4096,
       recover: host.recoverServer ? async () => { srv = await host.recoverServer!(entry); return true; } : undefined,
+      // a short answer that reached its limit is complete as far as it goes: continuing it asked
+      // Qwen3-8B to "close the file", and it added "</think></section>" to the locator's numbers
+      maxContinues: maxTokens ? 0 : undefined,
       // Identity is not forced here: these are the orchestrator's own sub-calls — the answer
       // path carries the block already (buildSystemPrompt), and a yes/no classifier question
       // stays minimal.
@@ -1047,7 +1050,7 @@ export async function runChatOrchestrator(host: ChatHost, id: string, entryId: s
         // "all" from the locator means the question is about the whole material: map-reduce.
         // The thinking tags (a thinking model may wrap its reply) are stripped first; the
         // words are the attached-PDF locator's own reply contract.
-        const whole = /^ *(all)\b/.test((locatorReply ?? "").replace(/<think>[\s\S]*?<\/think>/gi, "").trim().toLowerCase());
+        const whole = /^(all)\b/.test(locatorAnswer(locatorReply ?? ""));
         let body = "";
         let used = 0;
         let leftOut = 0;
@@ -1095,7 +1098,10 @@ export async function runChatOrchestrator(host: ChatHost, id: string, entryId: s
           const tPack = performance.now();
           const named = picked?.length ? picked : [];
           // the strong path packs only what it matched; the locator path fills the budget in BM25 order
-          const picks = strong ? named : [...named, ...shortlist.map((_, i) => i).filter((i) => !named.includes(i))];
+          const ranked = strong ? named : [...named, ...shortlist.map((_, i) => i).filter((i) => !named.includes(i))];
+          // where the keyword scores decide (the strong path, or a locator that named nothing usable),
+          // a near tie goes to the section that fits whole; sections the locator named keep its order
+          const picks = hits.length && (strong || !picked?.length) ? wholeFirst(shortlist, ranked, hits.map((h) => h.score), kbBudget) : ranked;
           loadedDocs = new Set(picks.map((i) => shortlist[i]?.doc).filter((d): d is number => d !== undefined));
           const packed = packSections(shortlist, picks, kbBudget);
           body = packed.body; used = packed.used; leftOut = packed.leftOut;
@@ -1223,11 +1229,18 @@ export async function runChatOrchestrator(host: ChatHost, id: string, entryId: s
       lap("Preparing the request");
       sentAt ??= Date.now();
       const rsupport = thinkingSupport(re);
-      const e = applyEffort(worker ? effectiveEffort(stageEffort(sid, lastSpeed), rsupport) : (effortNow ? effectiveEffort(effortNow, rsupport) : null), msgs, re);
+      const nctx = srv.status().nctx ?? 4096;
+      const effort = worker ? effectiveEffort(stageEffort(sid, lastSpeed), rsupport) : (effortNow ? effectiveEffort(effortNow, rsupport) : null);
+      const e = applyEffort(effort, msgs, re);
+      // a reply that spent the whole room left in the window on thinking is asked once more without
+      // it (Qwen3-8B, 4,096-token window, High: a follow-up thought through all 832 tokens left and
+      // answered nothing). Decided on what happened, not on the request's estimated size, which read
+      // 1,890 tokens for a request GenieX measured at 3,265.
+      const answerOnly = rsupport === "toggle" && effort && effort !== "off" ? applyEffort("off", msgs, re) : undefined;
       // the gateway: the 45 s stall window, the one recovery through the server's owner.
       // Identity is not forced here: every route's prompt is assembled upstream
       // (buildSystemPrompt carries the block) and a sub-agent or classifier prompt is its own role.
-      for await (const ev of new Gateway().stream({ endpoint: srv.endpoint || DEFAULT_ENDPOINT, model: srv.model ?? host.servedName(re), messages: e.messages, id: sid, sampling: worker ? codeSampling(re.sampling) : chatSampling(re.sampling), signal: ac.signal, body: schema ? { ...e.body, response_format: { type: "json_schema", json_schema: { name: "result", strict: true, schema } } } : e.body, thinkOpen: rsupport === "always", nctx: srv.status().nctx ?? 4096, maxContinues: worker ? 6 : 3, thinkLimit: /:(?:fill|page|siteplan):/.test(sid) ? 1500 : undefined, identity: false,
+      for await (const ev of new Gateway().stream({ endpoint: srv.endpoint || DEFAULT_ENDPOINT, model: srv.model ?? host.servedName(re), messages: e.messages, id: sid, sampling: worker ? codeSampling(re.sampling) : chatSampling(re.sampling), signal: ac.signal, body: schema ? { ...e.body, response_format: { type: "json_schema", json_schema: { name: "result", strict: true, schema } } } : e.body, thinkOpen: rsupport === "always", nctx, answerOnly: schema ? undefined : answerOnly, maxContinues: worker ? 6 : 3, thinkLimit: /:(?:fill|page|siteplan):/.test(sid) ? 1500 : undefined, identity: false,
         // the fail-fast client's one recovery: the server is put down and started again through its owner, and this session's srv points at the new one
         recover: host.recoverServer ? async () => { srv = await host.recoverServer!(re); return true; } : undefined,
         // an answer cut because the window is full folds the older chat into a summary and goes on (a writing session has no chat to fold);

@@ -218,6 +218,36 @@ export function mergeByBestRank<T>(first: readonly T[], second: readonly T[], ke
 /** The marker a section cut to fit the budget carries (distinct from the packing's own cut marker, so the two can be told apart in a request). */
 export const SECTION_CUT = "[…section cut to fit the knowledge budget]";
 
+const sectionHead = (s: RetrSection, n: number) => `<section source="${n + 1}" file="${s.file.replace(/"/g, "'")}" place="${placeOf(s).replace(/"/g, "'")}">`;
+const SECTION_FOOT = "</section>";
+/** The characters a section takes whole in the block, at position `n`. */
+const sectionCost = (s: RetrSection, n: number) => s.text.length + sectionHead(s, n).length + SECTION_FOOT.length + 2;
+
+/** How close a later section's score must come to count as a near tie with one that has to be cut. */
+export const WHOLE_TIE = 0.9;
+
+/**
+ * The keyword order with near ties settled for what fits: where the next section would have
+ * to be cut and a later one scoring within WHOLE_TIE of it fits whole, that one goes first.
+ * Recorded on the Aramco report: p. 33 (accounting policies, 6.17) edged out p. 1 (the
+ * results, 5.83), was cut to fill a 4,778-character budget alone, and the results never rode.
+ * `scores` is indexed like `sections`; a whole section carries its own figures, a cut one may not.
+ */
+export function wholeFirst(sections: RetrSection[], order: number[], scores: number[], budget: number): number[] {
+  const out = [...order];
+  let left = budget;
+  for (let k = 0; k < out.length && left > 0; k++) {
+    const cost = (i: number) => (sections[i] ? sectionCost(sections[i], k) : Infinity);
+    const i = out[k];
+    if (cost(i) <= left) { left -= cost(i); continue; }
+    const j = out.findIndex((c, m) => m > k && (scores[c] ?? 0) >= (scores[i] ?? 0) * WHOLE_TIE && cost(c) <= left);
+    if (j < 0) break; // nothing close fits whole: the cut one takes what is left
+    out.splice(k, 0, ...out.splice(j, 1));
+    left -= cost(out[k]);
+  }
+  return out;
+}
+
 /**
  * The picked sections packed into the knowledge block's body, most relevant
  * first, numbered for citations: whole while they fit the budget, the one that
@@ -237,11 +267,11 @@ export function packSections(sections: RetrSection[], picked: number[], budget: 
   for (const [n, i] of picked.entries()) {
     const s = sections[i];
     if (!s) continue;
-    const head = `<section source="${n + 1}" file="${s.file.replace(/"/g, "'")}" place="${placeOf(s).replace(/"/g, "'")}">`;
-    const foot = "</section>";
-    if (s.text.length + head.length + foot.length + 2 <= left) {
+    const head = sectionHead(s, n);
+    const foot = SECTION_FOOT;
+    if (sectionCost(s, n) <= left) {
       parts.push(`${head}\n${inFrame(s.text)}\n${foot}`);
-      left -= s.text.length + head.length + foot.length + 2;
+      left -= sectionCost(s, n);
       loaded.push({ file: s.file, place: placeOf(s), text: s.text });
       loadedIdx.push(i);
     } else if (left > 400) {

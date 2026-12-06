@@ -147,13 +147,29 @@ export function locatorMessages(sections: PdfSection[], question: string, before
   ];
 }
 
+/**
+ * The locator's answer without its thought: a thinking model may wrap the thought in
+ * <think>…</think>, or start inside it (the template opened the tag) so only a lone
+ * </think> shows — everything before the last </think> is thought, never the answer.
+ */
+export function locatorAnswer(reply: string): string {
+  const end = reply.toLowerCase().lastIndexOf("</think>");
+  return (end >= 0 ? reply.slice(end + "</think>".length) : reply).replace(/<\/?[a-z_]+>/gi, " ").trim().toLowerCase();
+}
+
 /** Section indexes (0-based) from the locator's reply; null when it is not an answer, "all" is the sections in order. */
 export function parseLocatorReply(reply: string, count: number): number[] | null {
-  const t = reply.replace(/<think>[\s\S]*?<\/think>/gi, "").trim().toLowerCase();
+  const t = locatorAnswer(reply);
   if (/^none\b/.test(t)) return [];
   if (/^(all)\b/.test(t)) return Array.from({ length: count }, (_, i) => i);
-  const nums = (t.match(/\d+/g) ?? []).map(Number).filter((n) => n >= 1 && n <= count).map((n) => n - 1);
-  const uniq = [...new Set(nums)].slice(0, 4);
+  const all = (t.match(/\d+/g) ?? []).map(Number);
+  // a reply naming a section that does not exist was guessed, not read from the outline:
+  // its other numbers are no better, so the ranking's own order takes over
+  if (all.some((n) => n < 1 || n > count)) return null;
+  const uniq = [...new Set(all.map((n) => n - 1))];
+  // so was a reply naming more sections than the 4 asked for: Qwen3-8B counted up the outline
+  // ("1, 2, 3, 4, 5, 6, 7, 8") and its first four were taken as picks
+  if (uniq.length > 4) return null;
   return uniq.length ? uniq : null;
 }
 
