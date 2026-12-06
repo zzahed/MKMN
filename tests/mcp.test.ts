@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { EventEmitter } from "node:events";
 import { McpClient, httpTransport, sseMessages, streamTransport, toolResultText, type McpTransport } from "../src/core/mcp";
 import { MAX_MCP_CALLS_PER_ROUND, MAX_MCP_RESULT, MAX_MCP_TOOLS, MCP_INSTRUCTIONS, mcpApproval, mcpInstructions, mcpResult, parseMcpCalls } from "../src/core/mcpTools";
@@ -309,9 +308,9 @@ describe("starting a stdio server", () => {
 
 describe("a real stdio server", () => {
   it("is started hidden, talks over its pipes, and stops with the manager", async () => {
-    // "node" without .exe goes through cmd.exe on Windows: the quoting of a path with spaces is exercised there
+    // "node" without .exe goes through cmd.exe on Windows; the script path is relative to the repository root, where the child starts
     const m = new McpManager({ version: "1", token: async () => null });
-    const s: McpServer = { id: "echo", name: "Echo", transport: "stdio", command: "node", args: [join(process.cwd(), "tests", "fixtures", "mcp-echo-server.mjs")], env: { ECHO_PREFIX: "> " }, enabled: true };
+    const s: McpServer = { id: "echo", name: "Echo", transport: "stdio", command: "node", args: ["tests/fixtures/mcp-echo-server.mjs"], env: { ECHO_PREFIX: "> " }, enabled: true };
     try {
       expect(await m.test(s)).toMatchObject({ ok: true, tools: [{ server: "echo", name: "echo" }] });
       const chat = await m.chat({ echo: s }, async () => true);
