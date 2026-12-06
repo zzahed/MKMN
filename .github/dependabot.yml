@@ -17,6 +17,13 @@ updates:
     directory: /src-tauri
     schedule: { interval: weekly }
     open-pull-requests-limit: 5
+    # windows and windows-sys break their API on every 0.x minor release (0.62 -> 0.101
+    # failed to compile). Move them by hand, together with the code that calls them.
+    ignore:
+      - dependency-name: "windows"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "windows-sys"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
