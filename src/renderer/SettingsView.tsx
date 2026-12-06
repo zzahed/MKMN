@@ -312,8 +312,6 @@ export function SettingsView({ settings, hw, info, server, voice, items, onSave,
   const [budgetErr, setBudgetErr] = useState<string | null>(null);
   const [sidDraft, setSidDraft] = useState(String(v.ttsSid));
   const [sidErr, setSidErr] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-  const [copyErr, setCopyErr] = useState(false);
   const [plan, setPlan] = useState<NpuPlanView | null>(null);
   const [models, setModels] = useState<VoiceModelView[]>([]);
   const [progress, setProgress] = useState<Record<string, VoiceDownloadProgress>>({});
@@ -687,18 +685,6 @@ export function SettingsView({ settings, hw, info, server, voice, items, onSave,
       setBenchMsg(`Benchmark failed: ${(err instanceof Error && err.message) || String(err)}`);
     } finally {
       setBenchRunning(false);
-    }
-  };
-
-  const copyEndpoint = async () => {
-    setCopyErr(false);
-    try {
-      await navigator.clipboard.writeText(endpoint);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      // a blocked clipboard must not look like a successful copy
-      setCopyErr(true);
     }
   };
 
@@ -1911,14 +1897,18 @@ export function SettingsView({ settings, hw, info, server, voice, items, onSave,
       </section>
 
       <section id="sec-rt-endpoint" tabIndex={-1}>
-        <h2>Local endpoint</h2>
-        <p className="muted small">OpenAI-compatible. Point Cherry Studio, VS Code or any client at it while a model is loaded.</p>
+        <h2>Internal model server</h2>
+        {/* MKMN's own GenieX server has no key and GenieX cannot require one: its address is shown
+            for diagnostics, never offered to other apps. The Local API below is the way in for them. */}
+        <p className="muted small">
+          The address MKMN's own model server uses on this PC, shown for diagnostics. It has no key, so do not give it to other apps:
+          to let them use your models, turn on the{" "}
+          <button type="button" className="link" onClick={() => goto({ tab: "developer", section: "sec-rt-local-api" })}>Local API</button> instead.
+        </p>
         <div className="row">
           <code className="endpoint">{endpoint}</code>
-          <button type="button" className="ghost" onClick={() => void copyEndpoint()}>{copied ? "Copied" : "Copy"}</button>
           {server?.state === "ready" && <button type="button" className="ghost" onClick={() => void api().stopServer()}>Stop server</button>}
         </div>
-        {copyErr && <div className="warn small" role="alert">The clipboard refused the copy. Select the address above and copy it by hand.</div>}
         <div className="muted small">Stopping the server unloads the current model. A chat that needs it starts it again.</div>
       </section>
 

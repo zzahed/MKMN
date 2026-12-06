@@ -405,7 +405,7 @@ node scripts/generate-feature-matrix.mjs --check
 | SRW094 | `This PC (chip, RAM, NPU, driver)` | developer | tests/settings-ui.test.ts; tests/settings-fixes.test.ts | CONTRACT |
 | SRW095 | `Execution verification (NPU evidence)` | developer | tests/settings-ui.test.ts; tests/settings-fixes.test.ts | CONTRACT |
 | SRW096 | `Last error and server log` | developer | tests/settings-ui.test.ts; tests/settings-fixes.test.ts | CONTRACT |
-| SRW097 | `Local endpoint (OpenAI-compatible)` | developer | tests/settings-ui.test.ts; tests/settings-fixes.test.ts | CONTRACT |
+| SRW097 | `Internal model server (address, stop)` | developer | tests/settings-ui.test.ts; tests/settings-fixes.test.ts | CONTRACT |
 | SRW098 | `Local API for other apps (key, on/off)` | developer | tests/settings-ui.test.ts; tests/settings-fixes.test.ts | CONTRACT |
 | SRW099 | `Model routing (the Dynamic model)` | developer | tests/settings-ui.test.ts; tests/settings-fixes.test.ts | CONTRACT |
 | SRW100 | `Single-model benchmark` | developer | tests/settings-ui.test.ts; tests/settings-fixes.test.ts | CONTRACT |

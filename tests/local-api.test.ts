@@ -331,3 +331,20 @@ describe("local API: the chat path gives the API's answer way", () => {
     expect(readFileSync("src/sidecar/main.ts", "utf8")).toMatch(/registerLocalApi\(dispatcher, \{[\s\S]{0,300}ensureServer: \(entry, o\) => ensureServer\(entry, o\)/);
   });
 });
+
+describe("the internal model server is not offered to other apps", () => {
+  it("Settings shows its address for diagnostics only and sends other apps to the Local API", async () => {
+    const { readFileSync } = await import("node:fs");
+    const view = readFileSync("src/renderer/SettingsView.tsx", "utf8");
+    const section = view.slice(view.indexOf('<section id="sec-rt-endpoint"'), view.indexOf('<section id="sec-rt-local-api"'));
+    expect(section.length).toBeGreaterThan(0);
+    // it has no key: no copy button, no "point a client at it"
+    expect(section).not.toMatch(/copyEndpoint|Cherry Studio|VS Code|any client/i);
+    expect(section).toContain('section: "sec-rt-local-api"');
+    const search = readFileSync("src/renderer/settingsSearch.ts", "utf8");
+    const endpointRow = search.split("\n").find((l) => l.includes('"sec-rt-endpoint"'))!;
+    expect(endpointRow).not.toMatch(/cherry studio|vs code|OpenAI-compatible/i);
+    const apiRow = search.split("\n").find((l) => l.includes('"sec-rt-local-api"'))!;
+    expect(apiRow).toMatch(/cherry studio/);
+  });
+});
