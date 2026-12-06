@@ -317,6 +317,9 @@ export async function collect(host: ChatHost, entry: CatalogEntry, srv: Served, 
       endpoint: srv.endpoint || DEFAULT_ENDPOINT, model: srv.model ?? host.servedName(entry), messages: e.messages, id,
       sampling: maxTokens ? { ...codeSampling(entry.sampling), max_tokens: shortReplyTokens(entry, maxTokens) } : codeSampling(entry.sampling), signal, body: e.body, thinkOpen: support === "always", nctx: srv.status().nctx ?? 4096,
       recover: host.recoverServer ? async () => { srv = await host.recoverServer!(entry); return true; } : undefined,
+      // a short answer that reached its limit is complete as far as it goes: continuing it asked
+      // Qwen3-8B to "close the file", and it added "</think></section>" to the locator's numbers
+      maxContinues: maxTokens ? 0 : undefined,
       // Identity is not forced here: these are the orchestrator's own sub-calls — the answer
       // path carries the block already (buildSystemPrompt), and a yes/no classifier question
       // stays minimal.

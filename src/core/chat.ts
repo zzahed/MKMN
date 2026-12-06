@@ -540,6 +540,22 @@ export interface CompleteOptions extends StreamOptions {
 }
 
 /**
+ * The stats of an answer sent in several requests (a continued answer): every request counts,
+ * the prompt side too. The last request alone (a short continuation) read as if the whole
+ * answer had carried a few dozen prompt tokens.
+ */
+function addRound(prev: ChatStats | null, next: ChatStats): ChatStats {
+  if (!prev) return next;
+  const sum = (k: "promptTokens" | "promptEvaluated" | "cachedTokens"): Partial<ChatStats> =>
+    prev[k] === undefined && next[k] === undefined ? {} : { [k]: (prev[k] ?? 0) + (next[k] ?? 0) };
+  return {
+    ...next, tokens: prev.tokens + next.tokens, totalSec: Math.round((prev.totalSec + next.totalSec) * 100) / 100,
+    ttftSec: prev.ttftSec ?? next.ttftSec, answerSec: prev.answerSec ?? next.answerSec,
+    ...sum("promptTokens"), ...sum("promptEvaluated"), ...sum("cachedTokens"),
+  };
+}
+
+/**
  * streamChat that does not run out of context in the middle of an answer. The request is fitted to the window first
  * (old file versions out, files moved to the end, oldest turns left out), the answer limit is cut to what is left, and an
  * answer that is still cut off (finish "length") is continued from where it stopped, up to a few times, as one stream.
@@ -611,7 +627,7 @@ export async function* streamComplete(opts: CompleteOptions, id: string): AsyncG
     try {
     for await (const ev of streamChat({ ...opts, messages: fit.messages, sampling, signal: cut.signal, refused }, id)) {
       if (ev.type === "done") {
-        total = total ? { ...ev.stats, tokens: total.tokens + ev.stats.tokens, totalSec: Math.round((total.totalSec + ev.stats.totalSec) * 100) / 100, ttftSec: total.ttftSec ?? ev.stats.ttftSec, answerSec: total.answerSec ?? ev.stats.answerSec } : ev.stats;
+        total = addRound(total, ev.stats);
         finish = ev.stats.finish ?? null;
         roundTokens = ev.stats.tokens;
         continue;
