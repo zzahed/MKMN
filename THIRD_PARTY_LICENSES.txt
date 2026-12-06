@@ -11607,7 +11607,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ========================================================================
 
-cross-spawn@7.0.6
+cross-spawn@7.1.2
 License: "MIT"
 git@github.com:moxystudio/node-cross-spawn.git
 LICENSE
@@ -13161,7 +13161,7 @@ SOFTWARE.
 
 ========================================================================
 
-dompurify@3.4.17
+dompurify@3.5.1
 License: "(MPL-2.0 OR Apache-2.0)"
 git://github.com/cure53/DOMPurify.git
 LICENSE

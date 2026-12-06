@@ -37,9 +37,13 @@ export const wantsDeck = (request: string, chatHasDeck: boolean) =>
   !chatHasDeck && DECK_WORDS.test(request) && (CREATE.test(request) || (NOUN_ASK.test(request) && !/\?\s*$/.test(request))) && !NOT_A_REQUEST.test(request);
 
 /** How many slides the person asked for, when they said. */
+const COUNT_WORDS: Record<string, number> = { single: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
 export function slideCountOf(request: string): number | null {
-  const m = /\b(\d{1,2})\s*(?:[-–]?\s*)?(?:slides?|pages?)\b/i.exec(request) ?? /\b(?:slides?)\s*(?:count|:)?\s*(\d{1,2})\b/i.exec(request);
-  const n = m ? Number(m[1]) : NaN;
+  // a number BEFORE the word is a count ("1-slide", "one slide", "a single slide"); after it ("slide 1") it names a slide, so it counts only from 2
+  const before = /\b(\d{1,2}|single|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s*(?:[-–]?\s*)?(?:slides?|pages?)\b/i.exec(request);
+  if (before) { const n = COUNT_WORDS[before[1].toLowerCase()] ?? Number(before[1]); if (n >= 1) return Math.min(MAX_DECK_SLIDES, n); }
+  const after = /\b(?:slides?)\s*(?:count|:)?\s*(\d{1,2})\b/i.exec(request);
+  const n = after ? Number(after[1]) : NaN;
   return n >= 2 ? Math.min(MAX_DECK_SLIDES, n) : null;
 }
 
@@ -121,7 +125,7 @@ export const hasSource = (request: string) => userRequest(request).length > 700;
 const SOURCE_RULE = "The request contains a text to turn into slides. By default cover ALL of it, in its order: its introduction, each of its parts, its conclusion, and take the facts, figures, dates and names from the text only. What the user says in the request always wins over this default (a summary, only the key points, a number of slides, one part, a focus, an added opinion or outside knowledge): follow it.";
 
 export const deckPlannerPrompt = (request: string, count: number | null, images: boolean, diagrams = false) =>
-  `The user asked:\n${request.trim().slice(0, MAX_SOURCE)}\n\n${hasSource(request) ? `${SOURCE_RULE} Slide topics name what the slide says, not the number of the part. ` : ""}${count ? `Make exactly ${count} slides.` : hasSource(request) ? "Make 8 to 10 slides." : "Make 6 to 9 slides."} ${images ? "Pictures from Wikimedia Commons are available." : "No pictures are available: never use the image visual."} ${diagrams ? "" : "The diagram visual is not available."}\nWrite the plan now.`;
+  `The user asked:\n${request.trim().slice(0, MAX_SOURCE)}\n\n${hasSource(request) ? `${SOURCE_RULE} Slide topics name what the slide says, not the number of the part. ` : ""}${count === 1 ? "Make exactly 1 slide: one content slide, with no cover and no closing slide." : count === 2 ? "Make exactly 2 slides: a cover and one content slide, with no closing slide." : count ? `Make exactly ${count} slides.` : hasSource(request) ? "Make 8 to 10 slides." : "Make 6 to 9 slides."} ${images ? "Pictures from Wikimedia Commons are available." : "No pictures are available: never use the image visual."} ${diagrams ? "" : "The diagram visual is not available."}\nWrite the plan now.`;
 
 export function parsePlan(reply: string, request: string, count: number | null, images: boolean, diagrams = false): DeckPlan {
   const text = reply.replace(/<think>[\s\S]*?(?:<\/think>|$)/g, " ");
@@ -156,6 +160,13 @@ export function parsePlan(reply: string, request: string, count: number | null, 
     slides.push({ role, topic: m[2].trim().replace(/^["'*]+|["'*]+$/g, ""), visual, hint });
   }
   const wanted = count ?? 0;
+  // one slide is a content slide on its own; two are a cover and that content slide (no closing either way)
+  if (wanted === 1 || wanted === 2) {
+    const subject = (title || request).replace(/\s+/g, " ").trim().slice(0, 80);
+    const body = slides.find((s) => s.role === "content" && s.visual !== "section" && s.visual !== "agenda") ?? (slides.length ? { ...slides[slides.length > 1 ? 1 : 0], role: "content" as const } : { role: "content" as const, topic: `Overview: ${subject}`, visual: "none" as const, hint: "" });
+    const cover: PlanSlide = { role: "cover", topic: slides.find((s) => s.role === "cover")?.topic ?? subject, visual: "none", hint: "" };
+    return { title: title || body.topic, theme, tweak, slides: wanted === 1 ? [body] : [cover, body] };
+  }
   if (slides.length < 3) {
     const subject = (title || request).replace(/\s+/g, " ").trim().slice(0, 80);
     const n = Math.max(3, wanted || 6);
@@ -319,13 +330,28 @@ export interface DeckOptions {
   search?: (query: string) => Promise<string | null>;
   /** The run's settled steps, for the verdict: the final status is settle()'s over every model call the deck made (absent: the calls of tests and older callers, which settle as done). */
   runSteps?: () => readonly SettledStep[];
+  /** How long to wait before asking again when the server ended a stream before answering (RETRY_PAUSE_MS when absent; tests pass 0). */
+  retryPauseMs?: number;
 }
 
 export type DeckResult = { handled: true; text: string; stats: ChatStats } | { handled: false };
 
 const secOf = (t: number) => Math.round(((Date.now() - t) / 1000) * 10) / 10;
 
-async function collect(stream: Session, sid: string, messages: ChatMessage[], add: (s: ChatStats) => void, signal?: AbortSignal, role?: Parameters<Session>[3], schema?: object, count?: { call: () => void; retry: () => void }): Promise<string> {
+/**
+ * GenieX answers a request sent the instant a long one ends with an empty stream: measured on rc.4, HTTP 200 in 8 ms
+ * with no word, 27 ms after a two-minute answer; the next request, seconds later, was answered. Asking again at once
+ * meets the same refusal, so that one failure waits a moment first.
+ */
+export const RETRY_PAUSE_MS = 1500;
+const refusedAtOnce = (e: unknown): boolean => /ended the stream before answering/.test(String((e as Error)?.message ?? e));
+const pause = (ms: number, signal?: AbortSignal) => new Promise<void>((res) => {
+  if (ms <= 0 || signal?.aborted) return res();
+  const t = setTimeout(res, ms);
+  signal?.addEventListener("abort", () => { clearTimeout(t); res(); }, { once: true });
+});
+
+async function collect(stream: Session, sid: string, messages: ChatMessage[], add: (s: ChatStats) => void, signal?: AbortSignal, role?: Parameters<Session>[3], schema?: object, count?: { call: () => void; retry: () => void }, pauseMs = RETRY_PAUSE_MS): Promise<string> {
   // a call that fails (the server was busy, a stream cut) is made once more before the step gives up
   for (let attempt = 0; ; attempt++) {
     let text = "";
@@ -338,6 +364,7 @@ async function collect(stream: Session, sid: string, messages: ChatMessage[], ad
       }
     } catch (e) {
       if (signal?.aborted || attempt >= 1) throw e;
+      if (refusedAtOnce(e)) await pause(pauseMs, signal);
       continue;
     }
     if (signal?.aborted) throw new Error("aborted");
@@ -417,7 +444,7 @@ async function* deckSteps(o: DeckOptions, keep: Salvage): AsyncGenerator<ChatEve
   /** The text of a slide, asked from the model; while it comes in the slide is redrawn a few times a second with what exists so far. */
   async function* writing(sid: string, messages: ChatMessage[], role: "cover" | "content" | "closing"): AsyncGenerator<ChatEvent, string> {
     metrics.calls++;
-    if (/[1-9]\d*$/.test(sid)) metrics.retries++; // a slide asked for a second time is a retry
+    if (/[1-9]\d*$|:again$/.test(sid)) metrics.retries++; // a slide asked for a second time is a retry
     let acc = "", last = 0, drawn = "";
     for await (const ev of o.stream(sid, messages, true)) {
       acc = withAnswer(acc, ev);
@@ -463,7 +490,7 @@ async function* deckSteps(o: DeckOptions, keep: Salvage): AsyncGenerator<ChatEve
   }
   // the facts the text states, counted against the slides to fill
   const factCount = countFacts(asked);
-  const contentSlides = (count ?? (hasSource(request) ? 9 : 7)) - 2;
+  const contentSlides = count !== null && count < 3 ? 1 : (count ?? (hasSource(request) ? 9 : 7)) - 2;
   const info: Info = infoLevel(factCount, contentSlides);
   notes.push(`${factCount} facts in the text for ${contentSlides} slides`);
   end(briefing, "done", notes.join(" · "));
@@ -498,13 +525,13 @@ async function* deckSteps(o: DeckOptions, keep: Salvage): AsyncGenerator<ChatEve
   try {
     let reply = await collect(o.stream, `${o.id}:deckplan`, [{ role: "system", content: DECK_PLANNER }, { role: "user", content: deckPlannerPrompt(request, count, images, diagrams) }], add, o.signal, "plan", undefined, meter);
     plan = parsePlan(reply, request, count, images, diagrams);
-    if (plan.slides.length < 3 || !/^\s*slide/im.test(reply)) { reply = ""; plan = parsePlan(reply, request, count, images, diagrams); }
+    if (plan.slides.length < Math.min(3, count ?? 3) || !/^\s*slide/im.test(reply)) { reply = ""; plan = parsePlan(reply, request, count, images, diagrams); }
     // a plan whose slides would repeat each other, or a long talk of bullets only, is asked for once more with what is wrong; the better one is kept
     const wrong = reply ? planProblems(plan) : [];
     if (wrong.length) {
       const again = await collect(o.stream, `${o.id}:deckplan:1`, [{ role: "system", content: DECK_PLANNER }, { role: "user", content: deckPlannerPrompt(request, count, images, diagrams) }, { role: "assistant", content: reply }, { role: "user", content: `This plan has problems, write the whole plan again without them:\n- ${wrong.join("\n- ")}` }], add, o.signal, "plan", undefined, meter).catch((e) => { if (o.signal?.aborted) throw e; return ""; });
       const next = /^\s*slide/im.test(again) ? parsePlan(again, request, count, images, diagrams) : null;
-      if (next && next.slides.length >= 3 && planProblems(next).length < wrong.length) plan = next;
+      if (next && next.slides.length >= Math.min(3, count ?? 3) && planProblems(next).length < wrong.length) plan = next;
     }
   } catch (e) {
     if (o.signal?.aborted) throw e;
@@ -589,7 +616,18 @@ async function* deckSteps(o: DeckOptions, keep: Salvage): AsyncGenerator<ChatEve
     const said = saidBefore(slides);
     let limitProblems: string[] = [], best = Infinity;
     for (let attempt = 0; attempt < 2; attempt++) {
-      try { reply = yield* writing(`${o.id}:slide${i}:${attempt}`, [{ role: "system", content: SLIDE_WRITER }, { role: "user", content: slidePrompt(request, plan, i, problems, attempt ? slide ? slideSource(slide) : reply : "", web, said) }], ps.role); } catch (e) { if (o.signal?.aborted) throw e; problems = ["The last try failed: write the slide again."]; continue; }
+      const sid = `${o.id}:slide${i}:${attempt}`;
+      const asking: ChatMessage[] = [{ role: "system", content: SLIDE_WRITER }, { role: "user", content: slidePrompt(request, plan, i, problems, attempt ? slide ? slideSource(slide) : reply : "", web, said) }];
+      try { reply = yield* writing(sid, asking, ps.role); } catch (e) {
+        if (o.signal?.aborted) throw e;
+        // refused the instant after a long answer: the same request, a moment later, without spending the slide's second try
+        let again = false;
+        if (refusedAtOnce(e)) {
+          await pause(o.retryPauseMs ?? RETRY_PAUSE_MS, o.signal);
+          try { reply = yield* writing(`${sid}:again`, asking, ps.role); again = true; } catch (e2) { if (o.signal?.aborted) throw e2; }
+        }
+        if (!again) { problems = ["The last try failed: write the slide again."]; continue; }
+      }
       let s: Slide | null = null;
       try { s = parseSlideReply(reply); } catch { /* unreadable: asked again below */ }
       if (!s) { problems = ["Reply with the slide in the form shown, starting with # and the title."]; continue; }

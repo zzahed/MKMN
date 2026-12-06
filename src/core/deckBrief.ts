@@ -48,7 +48,7 @@ export async function askBrief(ask: Ask, request: string, said: string, o: { cou
   const raw = await quiet(ask, `A presentation is to be made. Here is what a person asked for:\n\n${text}\n\n${said.trim() ? `What the person said about the look: ${clip(said.trim(), 300)}\n\n` : ""}Answer these in one JSON object:\n${lines.join("\n")}`, { type: "object", additionalProperties: false, required: Object.keys(props), properties: props });
   const n = Number(field(raw, "count"));
   return {
-    count: o.count && Number.isInteger(n) && n >= 3 ? Math.min(max, n) : null,
+    count: o.count && Number.isInteger(n) && n >= 3 ? Math.min(max, n) : null, // 1 and 2 come only from the words (slideCountOf): the brief answered 1 in every measured run, and a wrong 1 would cut a whole deck to one slide
     setting: o.look ? snap(field(raw, "setting"), SETTINGS) : null,
     style: o.look ? snap(field(raw, "style"), ids) : null,
     colour: o.look ? snap(field(raw, "colour"), names) : null
