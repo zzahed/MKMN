@@ -1,5 +1,5 @@
 import { rowAction } from "./rowAction";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Artifact, Project, ProjectFile, ScheduledTask } from "../shared/types";
 import { classifyFile, noPdfText } from "../core/attachments";
 import { describePdfError } from "../core/pdf";
@@ -88,11 +88,14 @@ function ProjectEditor({ project, convs, tasks, artifacts, contextTokens, onChan
   /** The latest pin and archive state, read at save time (never a render's stale copy). */
   const latest = useRef(project);
   latest.current = project;
-  const flush = () => {
+  /** The latest save callback: the timer and the close of the editor call the current one, never a render's stale copy. */
+  const changeRef = useRef(onChange);
+  changeRef.current = onChange;
+  const flush = useCallback(() => {
     if (!dirty.current || gone.current) return;
     dirty.current = false;
-    onChange({ ...draftRef.current, pinned: latest.current.pinned, archived: latest.current.archived });
-  };
+    changeRef.current({ ...draftRef.current, pinned: latest.current.pinned, archived: latest.current.archived });
+  }, []);
   const draftRef = useRef(draft);
   draftRef.current = draft;
   useEffect(() => {
@@ -100,9 +103,9 @@ function ProjectEditor({ project, convs, tasks, artifacts, contextTokens, onChan
     dirty.current = true;
     const t = setTimeout(flush, 400);
     return () => clearTimeout(t);
-  }, [draft]);
+  }, [draft, flush]);
   // Leaving the editor saves an edit still waiting for its timer — never one already saved.
-  useEffect(() => () => flush(), []);
+  useEffect(() => () => flush(), [flush]);
 
   const patch = (p: Partial<Project>) => setDraft((d) => ({ ...d, ...p }));
   /** Reading of the PDFs of the current addFiles run; a new run stops the previous one, and leaving this project stops it too. */
@@ -213,7 +216,7 @@ function ProjectEditor({ project, convs, tasks, artifacts, contextTokens, onChan
     };
     void poll();
     return () => { gone = true; if (timer) clearTimeout(timer); };
-  }, [draft.id, indexHash, draft.files.length, pollRound]);
+  }, [draft.id, indexHash, draft.files, pollRound]);
   const retryIndex = () => {
     startedBuilds.current.add(indexHash); // this retry is the attempt for these files
     setIndexState("indexing");

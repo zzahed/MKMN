@@ -13,6 +13,8 @@ export default tseslint.config(
     ignores: [
       "node_modules/", "dist/", "build/", "target/", "src-tauri/target/", "src-tauri/gen/",
       "crates/", "docs/", "coverage/", ".superpowers/", ".claude/",
+      // Local security-review scratch (kept out of git); its probe scripts are CommonJS on purpose.
+      "security-review/",
       "**/*.generated.ts", "**/*.min.js",
     ],
   },

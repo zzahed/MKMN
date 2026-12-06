@@ -184,10 +184,12 @@ function CostSettings({ settings, save }: { settings: Settings; save: Save }) {
   const modelKey = `${provider}:${model}`;
   const rates = (readSetting(settings, "humainUsdRates") ?? {}) as NonNullable<Settings["humainUsdRates"]>;
   const rate = rates[modelKey];
+  // the boxes are refilled when the saved rate changes, not when an unrelated setting is saved (that would wipe what is being typed)
+  const rateIn = rate?.input, rateOut = rate?.output;
   useEffect(() => {
-    setInput(rate ? String(rate.input) : "");
-    setOutput(rate ? String(rate.output) : "");
-  }, [modelKey, rate?.input, rate?.output]);
+    setInput(rateIn !== undefined ? String(rateIn) : "");
+    setOutput(rateOut !== undefined ? String(rateOut) : "");
+  }, [modelKey, rateIn, rateOut]);
   const fixedModel = Boolean(model && !model.endsWith("/auto") && !model.startsWith("@preset/"));
   const valid = Boolean(input.trim() && output.trim() && [input, output].every((v) => Number.isFinite(Number(v)) && Number(v) >= 0));
   async function update(remove: boolean) {
