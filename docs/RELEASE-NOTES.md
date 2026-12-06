@@ -2,7 +2,11 @@
 
 **Current release: v0.0.2**
 
-**Current candidate: v0.0.3-rc.3** (controlled pilot). [Candidate notes](releases/RELEASE_NOTES_v0.0.3-rc.3.md).
+**Current candidate: v0.0.3-rc.4** (controlled pilot). [Candidate notes](releases/RELEASE_NOTES_v0.0.3-rc.4.md).
+
+## 0.0.3-rc.4 — Faster presentations and clearer chat answers
+
+Presentations reach their first slide sooner, Office files and presentations asked as nouns are made in the chat, stories and poems are answered in the chat, and the installer shows the MKMN icon again. [Candidate notes](releases/RELEASE_NOTES_v0.0.3-rc.4.md).
 
 ## 0.0.3-rc.3 — Router performance and clearer setup
 
