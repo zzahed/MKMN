@@ -66,7 +66,7 @@ import { filesHashOf, scriptOf, tokenize } from "./knowledge/index";
 import type { Embedder } from "./knowledge/embed";
 import { openVectorIndex } from "./knowledge/vectors";
 import { vectorEmbedder } from "./knowledge/vectorModel";
-import { COVERAGE_MIN, locatorMessagesFor, mergeByBestRank, outlineLines, packSections, placeOf, QUERY_STOP, queryCoverage, STRONG_COVERAGE, STRONG_MAX, STRONG_OUTLINE_CHARS, STRONG_RATIO, type RetrSection } from "./knowledge/retrieve";
+import { COVERAGE_MIN, locatorMessagesFor, mergeByBestRank, outlineLines, packSections, placeOf, QUERY_STOP, queryCoverage, STRONG_COVERAGE, STRONG_MAX, STRONG_OUTLINE_CHARS, STRONG_RATIO, wholeFirst, type RetrSection } from "./knowledge/retrieve";
 import { citeAnswer, citationGuardStep, unsupportedFigures, unsupportedNotice, type CitedSection } from "./cite";
 import { FOUNDRY_MIN_TOKENS } from "./benchRunner";
 import { appendInstructions, type InstructionBlock, type Relevance } from "./prompts";
@@ -1098,7 +1098,10 @@ export async function runChatOrchestrator(host: ChatHost, id: string, entryId: s
           const tPack = performance.now();
           const named = picked?.length ? picked : [];
           // the strong path packs only what it matched; the locator path fills the budget in BM25 order
-          const picks = strong ? named : [...named, ...shortlist.map((_, i) => i).filter((i) => !named.includes(i))];
+          const ranked = strong ? named : [...named, ...shortlist.map((_, i) => i).filter((i) => !named.includes(i))];
+          // where the keyword scores decide (the strong path, or a locator that named nothing usable),
+          // a near tie goes to the section that fits whole; sections the locator named keep its order
+          const picks = hits.length && (strong || !picked?.length) ? wholeFirst(shortlist, ranked, hits.map((h) => h.score), kbBudget) : ranked;
           loadedDocs = new Set(picks.map((i) => shortlist[i]?.doc).filter((d): d is number => d !== undefined));
           const packed = packSections(shortlist, picks, kbBudget);
           body = packed.body; used = packed.used; leftOut = packed.leftOut;
