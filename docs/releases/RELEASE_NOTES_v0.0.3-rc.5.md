@@ -9,6 +9,11 @@ This Windows 11 ARM64 candidate is for the controlled HUMAIN pilot and includes 
 - A short internal question to the model, such as which pages to read, is no longer continued when it reaches its length limit. It was being continued with a request to finish a file, which added stray text to the reply. [Better answers from project files](https://github.com/zzahed/MKMN/pull/87)
 - When a model spends all the room left for its answer on thinking, it is asked once more without thinking, so the person gets an answer instead of an empty reply. [Better answers from project files](https://github.com/zzahed/MKMN/pull/87)
 - The run records now count the words read by every request of an answer that was continued, not only the last request. [Better answers from project files](https://github.com/zzahed/MKMN/pull/87)
+- A request for one or two slides makes one or two slides. "One slide presentation…", "a single slide" or "two slides" was read as no count and made 7 slides. One slide is now a single content slide, and two are a cover and one content slide. [Presentations](https://github.com/zzahed/MKMN/pull/89)
+- Slides are written without thinking first. On Qwen3-8B, two slides of an RC4 deck spent their whole answer on thinking and came out empty, and others took 40 seconds for a few lines. The deck's summary is written the same way. [Presentations](https://github.com/zzahed/MKMN/pull/89)
+- When the model server returns an empty answer just after a long one, the app waits a moment and asks again, instead of leaving the slide with only its title. [Presentations](https://github.com/zzahed/MKMN/pull/89)
+- More of the look the model chooses is kept: colours it names in its own words, such as a background and a main colour, are now used. [Presentations](https://github.com/zzahed/MKMN/pull/89)
+- Two libraries are updated for security advisories: cross-spawn to 7.1.2, used by a development tool, and DOMPurify to 3.5.1, used to draw diagrams in the window. [Dependency updates](https://github.com/zzahed/MKMN/pull/88)
 
 ## Installation and verification
 

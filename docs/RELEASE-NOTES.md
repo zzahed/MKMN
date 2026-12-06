@@ -4,9 +4,9 @@
 
 **Current candidate: v0.0.3-rc.5** (controlled pilot). [Candidate notes](releases/RELEASE_NOTES_v0.0.3-rc.5.md).
 
-## 0.0.3-rc.5 — Better answers from project files
+## 0.0.3-rc.5 — Better answers from project files and complete presentations
 
-Questions about a project's files find the right pages more often on the larger NPU models, the results page is no longer pushed out by a near match, and a model that spends its whole answer on thinking is asked again without it. [Candidate notes](releases/RELEASE_NOTES_v0.0.3-rc.5.md).
+Questions about a project's files find the right pages more often on the larger NPU models, the results page is no longer pushed out by a near match, and a model that spends its whole answer on thinking is asked again without it. Presentations make the number of slides asked for, including one or two, and no slide is left empty by thinking. Two libraries are updated for security advisories. [Candidate notes](releases/RELEASE_NOTES_v0.0.3-rc.5.md).
 
 ## 0.0.3-rc.4 — Faster presentations and clearer chat answers
 
