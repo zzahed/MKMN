@@ -103,6 +103,8 @@ export interface GatewayCall {
   thinkLimit?: number;
   /** Fold the older chat into a summary when a continuation no longer fits (windowed calls only). */
   compact?: (messages: ChatMessage[]) => Promise<ChatMessage[] | null>;
+  /** The same request with thinking off, asked once when a reply only thought (windowed calls only). */
+  answerOnly?: { messages: ChatMessage[]; body?: Record<string, unknown> };
   /** The call's name in the event stream and the logs; a generated one when left out. */
   id?: string;
 }
@@ -187,7 +189,10 @@ export class Gateway {
   /** The transport call behind every ask and stream: windowed when a window is named, plain otherwise. */
   private transport(o: StreamOptions, call: GatewayCall, id: string): AsyncGenerator<ChatEvent> {
     return call.nctx !== undefined
-      ? streamComplete({ ...o, nctx: call.nctx, maxContinues: call.maxContinues, thinkLimit: call.thinkLimit, compact: call.compact }, id)
+      ? streamComplete({
+        ...o, nctx: call.nctx, maxContinues: call.maxContinues, thinkLimit: call.thinkLimit, compact: call.compact,
+        answerOnly: call.answerOnly && { messages: this.withIdentity(call.answerOnly.messages, call.identity !== false), body: call.answerOnly.body },
+      }, id)
       : streamChat(o, id);
   }
 

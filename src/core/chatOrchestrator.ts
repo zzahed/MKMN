@@ -1229,11 +1229,18 @@ export async function runChatOrchestrator(host: ChatHost, id: string, entryId: s
       lap("Preparing the request");
       sentAt ??= Date.now();
       const rsupport = thinkingSupport(re);
-      const e = applyEffort(worker ? effectiveEffort(stageEffort(sid, lastSpeed), rsupport) : (effortNow ? effectiveEffort(effortNow, rsupport) : null), msgs, re);
+      const nctx = srv.status().nctx ?? 4096;
+      const effort = worker ? effectiveEffort(stageEffort(sid, lastSpeed), rsupport) : (effortNow ? effectiveEffort(effortNow, rsupport) : null);
+      const e = applyEffort(effort, msgs, re);
+      // a reply that spent the whole room left in the window on thinking is asked once more without
+      // it (Qwen3-8B, 4,096-token window, High: a follow-up thought through all 832 tokens left and
+      // answered nothing). Decided on what happened, not on the request's estimated size, which read
+      // 1,890 tokens for a request GenieX measured at 3,265.
+      const answerOnly = rsupport === "toggle" && effort && effort !== "off" ? applyEffort("off", msgs, re) : undefined;
       // the gateway: the 45 s stall window, the one recovery through the server's owner.
       // Identity is not forced here: every route's prompt is assembled upstream
       // (buildSystemPrompt carries the block) and a sub-agent or classifier prompt is its own role.
-      for await (const ev of new Gateway().stream({ endpoint: srv.endpoint || DEFAULT_ENDPOINT, model: srv.model ?? host.servedName(re), messages: e.messages, id: sid, sampling: worker ? codeSampling(re.sampling) : chatSampling(re.sampling), signal: ac.signal, body: schema ? { ...e.body, response_format: { type: "json_schema", json_schema: { name: "result", strict: true, schema } } } : e.body, thinkOpen: rsupport === "always", nctx: srv.status().nctx ?? 4096, maxContinues: worker ? 6 : 3, thinkLimit: /:(?:fill|page|siteplan):/.test(sid) ? 1500 : undefined, identity: false,
+      for await (const ev of new Gateway().stream({ endpoint: srv.endpoint || DEFAULT_ENDPOINT, model: srv.model ?? host.servedName(re), messages: e.messages, id: sid, sampling: worker ? codeSampling(re.sampling) : chatSampling(re.sampling), signal: ac.signal, body: schema ? { ...e.body, response_format: { type: "json_schema", json_schema: { name: "result", strict: true, schema } } } : e.body, thinkOpen: rsupport === "always", nctx, answerOnly: schema ? undefined : answerOnly, maxContinues: worker ? 6 : 3, thinkLimit: /:(?:fill|page|siteplan):/.test(sid) ? 1500 : undefined, identity: false,
         // the fail-fast client's one recovery: the server is put down and started again through its owner, and this session's srv points at the new one
         recover: host.recoverServer ? async () => { srv = await host.recoverServer!(re); return true; } : undefined,
         // an answer cut because the window is full folds the older chat into a summary and goes on (a writing session has no chat to fold);

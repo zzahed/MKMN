@@ -537,6 +537,11 @@ export interface CompleteOptions extends StreamOptions {
    * returns the shorter request the rest of the answer is continued with, or null when there is nothing to fold.
    */
   compact?: (messages: ChatMessage[]) => Promise<ChatMessage[] | null>;
+  /**
+   * The same request with thinking off: sent once when a reply reached its limit having only
+   * thought (no word of the answer), so the person still gets an answer.
+   */
+  answerOnly?: { messages: ChatMessage[]; body?: Record<string, unknown> };
 }
 
 /**
@@ -574,6 +579,8 @@ export async function* streamComplete(opts: CompleteOptions, id: string): AsyncG
   let compacted = false;
   let stalls = 0;
   let windowBound = false;
+  let body = opts.body;
+  let askedWithoutThinking = false;
   for (let n = 0; ; n++) {
     if (opts.signal?.aborted) return;
     const reserve = replyReserve(opts.nctx, opts.sampling.max_tokens);
@@ -610,6 +617,7 @@ export async function* streamComplete(opts: CompleteOptions, id: string): AsyncG
     let looped = false;
     let thoughtCut = false;
     let thought = 0;
+    let thoughtThisRound = 0; // every thought of this request, limit or not
     let checked = all.length;
     const cut = new AbortController();
     if (opts.signal?.aborted) {
@@ -625,7 +633,8 @@ export async function* streamComplete(opts: CompleteOptions, id: string): AsyncG
       return findLoop(all);
     };
     try {
-    for await (const ev of streamChat({ ...opts, messages: fit.messages, sampling, signal: cut.signal, refused }, id)) {
+    for await (const ev of streamChat({ ...opts, messages: fit.messages, body, sampling, signal: cut.signal, refused }, id)) {
+      if (ev.type === "thinking") thoughtThisRound += ev.text.length;
       if (ev.type === "done") {
         total = addRound(total, ev.stats);
         finish = ev.stats.finish ?? null;
@@ -695,6 +704,14 @@ export async function* streamComplete(opts: CompleteOptions, id: string): AsyncG
         break;
       }
       yield { id, type: "notice", text: `The model started repeating itself: that text was removed and it starts again from before it (try ${loops} of ${MAX_LOOP_RETRIES}), with a firmer setting.` };
+      continue;
+    }
+    // the whole room went to thinking and not a word of the answer came: asked once more without thinking
+    if (finish === "length" && !all.trim() && !held.trim() && thoughtThisRound > 0 && opts.answerOnly && !askedWithoutThinking) {
+      askedWithoutThinking = true;
+      base = opts.answerOnly.messages;
+      body = opts.answerOnly.body;
+      yield { id, type: "notice", text: "The model used all the room left for the answer on thinking, so it was asked again without thinking." };
       continue;
     }
     if (!flushed && held) {
