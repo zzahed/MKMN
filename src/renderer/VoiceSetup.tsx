@@ -23,10 +23,12 @@ export function VoiceSetup({ kinds, pack, onDone, onCancel, onSettings }: { kind
   const [packStep, setPackStep] = useState<string | null>(null);
   const done = useRef(onDone);
   done.current = onDone;
+  const packRef = useRef(pack);
+  packRef.current = pack;
 
   useEffect(() => {
     let live = true;
-    void api().voiceNeeds(kinds).then((n) => { if (!live) return; if (n.length === 0 && !pack) done.current(); else setNeeds(n); }).catch((e) => live && setError((e as Error).message));
+    void api().voiceNeeds(kinds).then((n) => { if (!live) return; if (n.length === 0 && !packRef.current) done.current(); else setNeeds(n); }).catch((e) => live && setError((e as Error).message));
     return () => { live = false; };
   }, [kinds]);
   // A modal: focus moves in, Tab stays in, Escape closes (not while installing), and focus

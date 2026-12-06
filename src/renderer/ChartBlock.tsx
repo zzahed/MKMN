@@ -39,7 +39,7 @@ export function ChartBlock({ raw: written, live }: { raw: string; live?: boolean
       if (r.how !== "none") { healedCharts.set(written, { text: r.text, how: r.how }); setMended({ from: written, text: r.text, how: r.how }); }
     });
     return () => { off = true; };
-  }, [written, live]);
+  }, [written, live, mended?.from]);
 
   if (live && (typeof parsed === "string" || !model)) {
     return <div className="chart-block"><FigureProgress kind="chart" /></div>;

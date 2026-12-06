@@ -215,7 +215,11 @@ export function ArtifactViewer({ artifact, files, live, unit, stage, drawing, pi
     void loadIcons().then(() => { if (!off) setIconsReady(true); });
     return () => { off = true; };
   }, [iconsReady]);
-  const doc = useMemo(() => (page ? (onPickPart && !live ? withPicker : (d: string) => d)(withNavShim(previewDocument("html", bundleHtml(page.content, files ?? []).html))) : isOffice ? previewDocument("html", officePreview(artifact.kind as "xlsx" | "pptx", artifact.content, pics, artifact.kind === "pptx" && onPick && !live && !drawing ? (picked ?? []) : undefined, artifact.kind === "xlsx" && !!onPickPart && !live, artifact.kind === "xlsx" && !!onEdit && !live)) : isPage ? previewDocument("svg", artifact.content) : ""), [artifact.kind, artifact.content, page, files, isPage, isOffice, pics, picked, !!onPick, !!onPickPart, !!onEdit, live, drawing, iconsReady]);
+  // the preview depends on whether a pick or edit handler exists, not on the handler's identity:
+  // a parent that passes a new function each render must not rebuild the document
+  const canPick = !!onPick, canPickPart = !!onPickPart, canEdit = !!onEdit;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- iconsReady is read through the icon table, not by name: it rebuilds the page once the icons land
+  const doc = useMemo(() => (page ? (canPickPart && !live ? withPicker : (d: string) => d)(withNavShim(previewDocument("html", bundleHtml(page.content, files ?? []).html))) : isOffice ? previewDocument("html", officePreview(artifact.kind as "xlsx" | "pptx", artifact.content, pics, artifact.kind === "pptx" && canPick && !live && !drawing ? (picked ?? []) : undefined, artifact.kind === "xlsx" && canPickPart && !live, artifact.kind === "xlsx" && canEdit && !live)) : isPage ? previewDocument("svg", artifact.content) : ""), [artifact.kind, artifact.content, page, files, isPage, isOffice, pics, picked, canPick, canPickPart, canEdit, live, drawing, iconsReady]);
   // The frame page (public/artifact-frame.html, served from its own origin in the Tauri build) has its own network-blocking CSP and renders whatever it is sent.
   // While the file is being written the page is redrawn at most every ~0.45 s, so the preview builds up in front of the reader.
   const [shown, setShown] = useState(doc);
