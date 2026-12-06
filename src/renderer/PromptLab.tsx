@@ -3,10 +3,10 @@ import { api } from "./api";
 import { CopyLog } from "./CopyLog";
 import type { CatalogItem } from "../shared/api";
 import type { LabState } from "../core/labRunner";
-import { LAB_PLAN_TESTS } from "../core/promptLabPlans";
-import { LAB_PLAN_TESTS_2 } from "../core/promptLabPlans2";
-import { LAB_PLAN_TESTS_3 } from "../core/promptLabPlans3";
-import { LAB_UNIT_TESTS } from "../core/promptLabUnits";
+import { LAB_PLAN_TESTS } from "../core/promptLabPlanForms";
+import { LAB_PLAN_TESTS_2 } from "../core/promptLabPlanWording";
+import { LAB_PLAN_TESTS_3 } from "../core/promptLabPlanFamilies";
+import { LAB_UNIT_TESTS } from "../core/promptLabUnitWriters";
 import { LAB_EXAMPLE, cellOf, labReport, modelMean, optionsFor, parseLabFile } from "../core/promptLab";
 
 const EMPTY: LabState = { running: false, phase: "", total: 0, done: 0, runs: [], models: [], log: [], failed: [] };

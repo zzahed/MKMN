@@ -1,32 +1,10 @@
 /**
- * Round 2 of the planning prompts for the prompt lab. Round 1 (`promptLabPlans.ts`) showed that "a core plus features" is the form a 4B
+ * Round 2 of the planning prompts for the prompt lab. Round 1 (`promptLabPlanForms.ts`) showed that "a core plus features" is the form a 4B
  * model follows best, and the only one whose score did not fall when the request grew; its weak points were the wording of the line form
  * (models wrote the words "block name" and "feature name" as if they were part of the line) and features that were invented or missing.
  * Here only that form is varied.
  */
-import { BIG, MARIO } from "./promptLabPlans";
-
-export const SMALL_FEATURES = `feature level | the tile grid: ground with holes, platforms, bricks, question blocks, the pipe, the flag; builds it and draws the tiles | core
-feature player | position and speed, arrows and jump, falling into a hole, drawing the character | core, level
-feature enemies | the mushrooms that walk back and forth, being stomped, hurting from the side | core, player
-feature items | coins and mushrooms: where they are, picking them up, what a question block gives | core, level, player
-feature camera | follows the player and scrolls | core, player
-feature background | sky, clouds and green hills | core, camera
-feature hud | the top bar with score, coins, lives and time, and the countdown | core
-feature screens | the win and game over screens and the restart | core`;
-export const SMALL_CORE = "core | state S (mode, score, coins, lives, time, camera), overlap(a, b), solidAt(col, row), moveEntity(e) that moves with tile collision, and the list of features each with init, update and draw";
-export const BIG_FEATURES = `feature levels | the five levels as small data entries (theme, tiles, enemies, coins, flag), buildLevel(n), the tiles and the themed background | core
-feature player | movement, jump, damage, and the power-up states mushroom, fire flower and star | core, levels
-feature enemies | the six kinds as a table of behaviours, stomp and side hit | core, player
-feature boss | the boss of level 5: patterns and health | core, enemies
-feature items | coins, question blocks and what they give, power-ups picked up | core, player
-feature camera | follows the player | core, player
-feature hud | the top bar with score, coins, lives and time | core
-feature progress | win, game over, next level and restart | core, levels
-feature shop | buying lives with coins between levels | core
-feature saves | saving and loading the progress | core
-feature menu | the start menu | core`;
-export const BIG_CORE = "core | state S (mode, score, coins, lives, time, camera, level number), overlap(a, b), solidAt(col, row), moveEntity(e) with tile collision, and the list of features each with init, update and draw";
+import { MARIO, BIG, SMALL_FEATURES, SMALL_CORE, BIG_FEATURES, BIG_CORE } from "./promptLabPlanRequests";
 
 export const FORM = `Reply with lines only. One line for the core, then one line per feature, in exactly this form (the angle brackets are what you replace, never write them):
 core | <the shared state and helpers, with their names and arguments>

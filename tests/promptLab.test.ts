@@ -158,7 +158,7 @@ describe("running a series", () => {
 
 describe("the ready series of planning prompts", () => {
   it("is a valid file: every prompt has an ideal, and every ideal passes its own checks", async () => {
-    const { LAB_PLAN_TESTS } = await import("../src/core/promptLabPlans");
+    const { LAB_PLAN_TESTS } = await import("../src/core/promptLabPlanForms");
     const f = parseLabFile(LAB_PLAN_TESTS);
     expect(f.problems).toEqual([]);
     expect(f.prompts.map((p) => p.name)).toEqual(["A roles (small request)", "B core and features (small request)", "C1 list what exists", "C2 group into blocks", "D questions one at a time", "A-big roles (much bigger request)", "B-big core and features (much bigger request)"]);
@@ -176,7 +176,7 @@ describe("the ready series of planning prompts", () => {
 describe("the file of the ready series in docs", () => {
   it("is the same text as the one the page loads", async () => {
     const { readFileSync } = await import("node:fs");
-    const { LAB_PLAN_TESTS } = await import("../src/core/promptLabPlans");
+    const { LAB_PLAN_TESTS } = await import("../src/core/promptLabPlanForms");
     expect(readFileSync("docs/prompt-lab/prompt-lab-planning.md", "utf8").replace(/\r\n/g, "\n")).toBe(LAB_PLAN_TESTS);
   });
 });
@@ -184,7 +184,7 @@ describe("the file of the ready series in docs", () => {
 describe("round 2 of the planning prompts", () => {
   it("is a valid file whose ideals pass their own checks, and the file in docs is the same text", async () => {
     const { readFileSync } = await import("node:fs");
-    const { LAB_PLAN_TESTS_2 } = await import("../src/core/promptLabPlans2");
+    const { LAB_PLAN_TESTS_2 } = await import("../src/core/promptLabPlanWording");
     const f = parseLabFile(LAB_PLAN_TESTS_2);
     expect(f.problems).toEqual([]);
     expect(f.prompts).toHaveLength(7);
@@ -203,7 +203,7 @@ describe("round 2 of the planning prompts", () => {
 describe("the last round of the planning prompts", () => {
   it("is a valid file whose ideals pass their own checks, and the file in docs is the same text", async () => {
     const { readFileSync } = await import("node:fs");
-    const { LAB_PLAN_TESTS_3 } = await import("../src/core/promptLabPlans3");
+    const { LAB_PLAN_TESTS_3 } = await import("../src/core/promptLabPlanFamilies");
     const f = parseLabFile(LAB_PLAN_TESTS_3);
     expect(f.problems).toEqual([]);
     expect(f.prompts).toHaveLength(6);
@@ -221,7 +221,7 @@ describe("the last round of the planning prompts", () => {
 describe("the unit writers series, judged by running the code", () => {
   it("is a valid file, every ideal passes every one of its own checks, and the file in docs is the same text", async () => {
     const { readFileSync } = await import("node:fs");
-    const { LAB_UNIT_TESTS } = await import("../src/core/promptLabUnits");
+    const { LAB_UNIT_TESTS } = await import("../src/core/promptLabUnitWriters");
     const { codeChecks } = await import("../src/core/labCode");
     const f = parseLabFile(LAB_UNIT_TESTS);
     expect(f.problems).toEqual([]);
@@ -252,7 +252,7 @@ describe("the unit writers series, judged by running the code", () => {
 describe("the big unit series (ten ways, five programs)", () => {
   it("is a valid file of 190 prompts, every ideal passes its own checks, and the file in docs is the same text", async () => {
     const { readFileSync } = await import("node:fs");
-    const { LAB_UNIT_TESTS_2 } = await import("../src/core/promptLabUnits2");
+    const { LAB_UNIT_TESTS_2 } = await import("../src/core/promptLabUnitVariants");
     const { codeChecks } = await import("../src/core/labCode");
     const f = parseLabFile(LAB_UNIT_TESTS_2);
     expect(f.problems).toEqual([]);
@@ -273,7 +273,7 @@ describe("the big unit series (ten ways, five programs)", () => {
 describe("the short round of the unit writers", () => {
   it("is 60 prompts of ten units in six ways, every ideal passes its checks, and the file in docs is the same text", async () => {
     const { readFileSync } = await import("node:fs");
-    const { LAB_UNIT_TESTS_QUICK } = await import("../src/core/promptLabUnits2");
+    const { LAB_UNIT_TESTS_QUICK } = await import("../src/core/promptLabUnitVariants");
     const { codeChecks } = await import("../src/core/labCode");
     const f = parseLabFile(LAB_UNIT_TESTS_QUICK);
     expect(f.problems).toEqual([]);

@@ -103,7 +103,7 @@ you ask for, and use checks for what must hold whatever the words. Run each prom
 5. Change the wording of the prompt, keep the ideal, and run again: the scores tell which wording the model follows better.
 
 The ready series (**Load the planning prompts (Mario)**) is a worked example: seven ways of asking a model to plan a game, small and
-much bigger (`src/core/promptLabPlans.ts`). The smallest example is `LAB_EXAMPLE` in `src/core/promptLab.ts`.
+much bigger (`src/core/promptLabPlanForms.ts`). The smallest example is `LAB_EXAMPLE` in `src/core/promptLab.ts`.
 
 ## Where the code is
 
