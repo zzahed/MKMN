@@ -104,10 +104,22 @@ const FONT_LOWER = new Map(FONTS.map((f) => [f.toLowerCase(), f]));
  * schema (GenieX ignores response_format): colours as a list (background, accent, then two more), fonts as a list
  * (title, body), the background as one word, the seed at the top. Anything already in shape is left as it is.
  */
+const SCHEMA_COLOURS = new Set(["bg", "text", "title", "accent", "accent2", "accent3"]);
+const ACCENT_NAMES = ["accent", "main", "primary", "maincolor", "primarycolor", "accent1", "secondary", "accent2", "tertiary", "accent3", "accent4"];
 export function looseLook(raw: unknown): unknown {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
   const l = { ...(raw as Record<string, unknown>) };
   if (Array.isArray(l.colors)) { const [bg, accent, accent2, accent3] = l.colors; l.colors = Object.fromEntries(Object.entries({ bg, accent, accent2, accent3 }).filter(([, v]) => v !== undefined)); }
+  else if (l.colors && typeof l.colors === "object") {
+    // colours named in the model's own words (rc.4: background, main, accent1, accent2): the accents keep the order they were given in
+    const c = Object.fromEntries(Object.entries(l.colors as Record<string, unknown>).map(([k, v]) => [k.toLowerCase().replace(/[\s_-]/g, ""), v]));
+    if (Object.keys(c).some((k) => !SCHEMA_COLOURS.has(k))) {
+      const pick = (...names: string[]) => names.map((n) => c[n]).find((v) => v !== undefined);
+      const [accent, accent2, accent3] = ACCENT_NAMES.map((n) => c[n]).filter((v) => v !== undefined);
+      const named = { bg: pick("bg", "background", "backgroundcolor", "bgcolor"), text: pick("text", "textcolor", "foreground", "body"), title: pick("title", "titlecolor", "heading", "headings"), accent, accent2, accent3 };
+      l.colors = Object.fromEntries(Object.entries(named).filter(([, v]) => v !== undefined));
+    }
+  }
   if (Array.isArray(l.fonts)) { const [title, body] = l.fonts; l.fonts = Object.fromEntries(Object.entries({ title, body }).filter(([, v]) => v !== undefined)); }
   if (typeof l.background === "string") l.background = { kind: l.background.trim().toLowerCase() };
   if (Number.isInteger(l.seed) && l.background && typeof l.background === "object" && !Array.isArray(l.background) && (l.background as { seed?: unknown }).seed === undefined) l.background = { ...(l.background as object), seed: Math.abs(l.seed as number) % 100000 };

@@ -101,6 +101,13 @@ describe("the look step of a deck", () => {
     expect(r.calls).toBe(1);
     expect(r.text).toMatch(/Theme: [^\n]*\| bg=E6F2FF accent=007BFF accent2=FFFFFF accent3=808080 titlefont="Times New Roman" font=Arial bgkind=gradient seed=1234/);
   });
+  it("reads colours a small model names in its own words (background, main, accent1…)", async () => {
+    // Qwen3-8B on rc.4, word for word: only the fonts, the gradient and one accent were kept, the white background and the navy were dropped
+    const named = '{\n  "colors": {\n    "background": "#ffffff",\n    "main": "#003399",\n    "accent1": "#cccccc",\n    "accent2": "#99ccff"\n  },\n  "fonts": {\n    "title": "Segoe UI",\n    "body": "Calibri"\n  },\n  "background": "gradient",\n  "seed": 42\n}';
+    const r = await run([named, named]);
+    expect(r.calls).toBe(1);
+    expect(r.text).toMatch(/Theme: [^\n]*\| bg=FFFFFF accent=003399 accent2=CCCCCC accent3=99CCFF titlefont="Segoe UI" font=Calibri bgkind=gradient seed=42/);
+  });
   it("keeps going with the theme when no look comes back", async () => {
     const r = await run(["not json", "still not json"]);
     expect(r.text).toMatch(/Theme: /);

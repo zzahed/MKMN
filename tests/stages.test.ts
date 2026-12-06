@@ -422,7 +422,11 @@ describe("small pieces", () => {
     // the deck's brief and look are closed JSON forms: measured on Qwen3-8B, {"count": 1} took 258 tokens and 11.6 s, a look 900 tokens and 41 s
     expect(stageEffort("c:brief:0", 20)).toBe("off");
     expect(stageEffort("c:look:1", 20)).toBe("off");
-    expect(stageEffort("c:slide0:0", 20)).toBe("low");
+    // the slide writer and the deck's summary write to a plan already made: measured on rc.4, two slides thought
+    // through the whole 2048-token answer limit (112 s and 119 s) and came back empty, two more thought 800 tokens for 50 of text
+    expect(stageEffort("c:slide0:0", 20)).toBe("off");
+    expect(stageEffort("c:slide12:1", 20)).toBe("off");
+    expect(stageEffort("c:deckexplain", 20)).toBe("off");
     expect(stageEffort("c:x:0:Plan:2", 60)).toBe("off");
     expect(stageEffort("c:fix:0:x:Unit: onInc:1", 60)).toBe("off");
   });

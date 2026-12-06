@@ -23,6 +23,15 @@ describe("asking for a deck", () => {
     expect(slideCountOf("a slideshow of 8 slides")).toBe(8);
     expect(slideCountOf("a deck")).toBeNull();
   });
+  it("keeps a count of one or two slides, in figures or in words", () => {
+    // seen on rc.4: "one slide presentation…" was planned as 7 slides, and the summary then said one
+    expect(slideCountOf("one slide presentation for the upstream business for the Q3 interim results")).toBe(1);
+    expect(slideCountOf("a single slide about Aramco")).toBe(1);
+    expect(slideCountOf("a 1-slide summary of the results")).toBe(1);
+    expect(slideCountOf("two slides on bees")).toBe(2);
+    expect(slideCountOf("a five slide deck")).toBe(5);
+    expect(slideCountOf("fix slide 1 of the deck")).toBeNull(); // a slide's number is not a count
+  });
 });
 
 describe("the plan", () => {
@@ -40,6 +49,13 @@ describe("the plan", () => {
     expect(p.slides).toHaveLength(5);
     expect(p.slides[0].role).toBe("cover");
     expect(parsePlan(reply, "x", 3, true).slides).toHaveLength(3);
+  });
+  it("makes one slide as a content slide, and two as a cover and a content slide", () => {
+    const one = parsePlan(reply, "volcanoes", 1, true);
+    expect(one.slides).toEqual([{ role: "content", topic: "How they form", visual: "flow", hint: "Magma rises -> Pressure builds -> Eruption" }]);
+    expect(parsePlan(reply, "volcanoes", 2, true).slides.map((s) => s.role)).toEqual(["cover", "content"]);
+    expect(parsePlan("blah", "bees", 1, false).slides.map((s) => s.role)).toEqual(["content"]);
+    expect(parsePlan("blah", "bees", 2, false).slides.map((s) => s.role)).toEqual(["cover", "content"]);
   });
 });
 
@@ -129,6 +145,37 @@ describe("making a deck", () => {
     const failed = await run(false);
     expect(failed.r.handled && failed.r.text).not.toContain("mermaid");
     expect(failed.r.handled && failed.r.text).toContain("Dates matter");
+  });
+  it("makes the one slide asked for, and says so", async () => {
+    const prompts: string[] = [];
+    const ask = "one slide presentation for the upstream business for the Q3 interim results";
+    const stream = async function* (sid: string, messages: { content: unknown }[]): AsyncGenerator<ChatEvent> {
+      prompts.push(`${sid}\n${messages.map((m) => String(m.content)).join("\n")}`);
+      const text = sid.endsWith("deckplan") ? "Title: Upstream Q3\nTheme: clean\nSlide: cover | Upstream Q3 | none\nSlide: content | Upstream results | none\nSlide: closing | End | none"
+        : sid.endsWith("deckexplain") ? "Done." : /:slide/.test(sid) ? "# Upstream results\n- Production held at 12.4 mbpd\n- Lifting costs stayed low\n- Gas output grew" : "";
+      yield { id: "x", type: "answer", text }; yield { id: "x", type: "done", stats };
+    };
+    const gen = makeDeck({ id: "x", messages: [{ role: "user", content: ask }], stream: stream as never });
+    let r; for (;;) { const n = await gen.next(); if (n.done) { r = n.value; break; } }
+    expect(r.handled && layoutAll(r.text.replace(/<\/?artifact[^>]*>/g, "")).slides).toHaveLength(1);
+    expect(r.handled && r.text).toContain("Production held at 12.4 mbpd");
+    expect(prompts.find((p) => p.includes(":deckplan"))).toMatch(/Make exactly 1 slide\b/);
+    expect(prompts.find((p) => p.includes(":deckexplain"))).toMatch(/Slides: 1\./);
+  });
+  it("waits and asks again when the server ends the stream before answering, right after a long answer", async () => {
+    // rc.4 on GenieX: a slide whose thought used the whole answer limit came back empty, and the retry sent
+    // 27 ms later got an empty stream in 8 ms; a request a few seconds later was answered. The slide was left with its title only.
+    let refused = 0;
+    const stream = async function* (sid: string): AsyncGenerator<ChatEvent> {
+      if (/:slide1:1/.test(sid) && refused++ === 0) throw new Error("The model server ended the stream before answering (the stream ended before a completion signal).");
+      const text = sid.endsWith("deckplan") ? "Title: Bees\nTheme: forest\nSlide: cover | Bees | none\nSlide: content | Facts | none\nSlide: closing | End | none"
+        : sid.endsWith("deckexplain") ? "Done." : /:slide0:/.test(sid) ? "# Bees\nBuzzing facts" : /:slide1:0$/.test(sid) ? "" : /:slide1:/.test(sid) ? "# Facts\n- 20000 species\n- Live in colonies\n- Make honey" : "# End\nPlant flowers";
+      yield { id: "x", type: "answer", text }; yield { id: "x", type: "done", stats };
+    };
+    const gen = makeDeck({ id: "x", messages: [{ role: "user", content: "make a deck about bees" }], stream: stream as never, retryPauseMs: 0 });
+    let r; for (;;) { const n = await gen.next(); if (n.done) { r = n.value; break; } }
+    expect(refused).toBe(2);
+    expect(r.handled && r.text).toContain("20000 species");
   });
 });
 
