@@ -2,7 +2,7 @@
 
 MKMN 0.0.3-rc.5 requires Qualcomm GenieX v0.11.0 or newer for local inference and checks it before any GenieX server starts or is adopted. This inventory is generated from source.
 
-Generated from 40 host commands, 133 sidecar methods, 0 Settings groups, 51 Settings sections, 107 Settings rows, 4 Smart functions, 9 screens and 45 scripts.
+Generated from 40 host commands, 137 sidecar methods, 0 Settings groups, 52 Settings sections, 108 Settings rows, 4 Smart functions, 9 screens and 45 scripts.
 
 ## How to read the result column
 
@@ -175,69 +175,73 @@ node scripts/generate-feature-matrix.mjs --check
 | SID068 | `labState` | Prompt lab | tests/promptLab.test.ts; tests/labCode.escape.test.ts; tests/bridge-devtools.test.ts | CONTRACT |
 | SID069 | `labStop` | Prompt lab | tests/promptLab.test.ts; tests/labCode.escape.test.ts; tests/bridge-devtools.test.ts | CONTRACT |
 | SID070 | `launchSite` | Websites | tests/siteOpen.test.ts | CONTRACT |
-| SID071 | `npuReset` | NPU | tests/npuLoad.test.ts; tests/npu-runtime-safety.test.ts; tests/bridge-devtools.test.ts | CONTRACT; live BLOCKED |
-| SID072 | `npuResetStatus` | NPU | tests/npuLoad.test.ts; tests/npu-runtime-safety.test.ts; tests/bridge-devtools.test.ts | CONTRACT |
-| SID073 | `npuTestRoster` | NPU | tests/npuLoad.test.ts; tests/npu-runtime-safety.test.ts; tests/bridge-devtools.test.ts | CONTRACT |
-| SID074 | `npuTestStart` | NPU | tests/npuLoad.test.ts; tests/npu-runtime-safety.test.ts; tests/bridge-devtools.test.ts | CONTRACT; live PASS |
-| SID075 | `npuTestState` | NPU | tests/npuLoad.test.ts; tests/npu-runtime-safety.test.ts; tests/bridge-devtools.test.ts | CONTRACT |
-| SID076 | `npuTestStop` | NPU | tests/npuLoad.test.ts; tests/npu-runtime-safety.test.ts; tests/bridge-devtools.test.ts | CONTRACT |
-| SID077 | `openEditedCopy` | Host bridge | tests/sidecarProtocol.test.ts; tests/runtime-contracts.test.ts | CONTRACT |
-| SID078 | `pickFolder` | Host bridge | tests/sidecarProtocol.test.ts; tests/runtime-contracts.test.ts | CONTRACT |
-| SID079 | `ping` | Host bridge | tests/sidecarProtocol.test.ts; tests/runtime-contracts.test.ts | CONTRACT |
-| SID080 | `preloadGeniexModel` | Host bridge | tests/sidecarProtocol.test.ts; tests/runtime-contracts.test.ts | CONTRACT |
-| SID081 | `readMedia` | Media | tests/media-persistence.test.ts; tests/upload-ownership.test.ts | CONTRACT |
-| SID082 | `requirementUpdates` | Requirements | tests/requirements.test.ts; tests/requirement-updates.test.ts; tests/requirements-panel.test.tsx | CONTRACT |
-| SID083 | `requirements` | Requirements | tests/requirements.test.ts; tests/requirement-updates.test.ts; tests/requirements-panel.test.tsx | CONTRACT |
-| SID084 | `resolveModel` | Models & catalog | tests/providers.test.ts; tests/modelList.test.ts; tests/removal-safety.test.ts | CONTRACT |
-| SID085 | `resolveModelIdentity` | Model data | tests/modelIdentity.test.ts; tests/speeds.test.ts; tests/compiled-context-ipc.test.ts | CONTRACT |
-| SID086 | `restartGeniexModel` | Host bridge | tests/sidecarProtocol.test.ts; tests/runtime-contracts.test.ts | CONTRACT |
-| SID087 | `routerBench` | Router | tests/router.test.ts | CONTRACT; live PASS |
-| SID088 | `routerCandidates` | Router | tests/router.test.ts | CONTRACT |
-| SID089 | `routerFileKind` | Router | tests/router.test.ts | CONTRACT |
-| SID090 | `routerInstall` | Router | tests/router.test.ts | CONTRACT; live PASS |
-| SID091 | `routerStatus` | Router | tests/router.test.ts | CONTRACT |
-| SID092 | `routerTest` | Router | tests/router.test.ts | CONTRACT; live PASS |
-| SID093 | `runCode` | Code execution | tests/runcode.test.ts | CONTRACT |
-| SID094 | `runCommand` | Code execution | tests/runcode.test.ts | CONTRACT |
-| SID095 | `runTask` | Tasks | tests/workspace.test.ts (store only) | CONTRACT; live PASS |
-| SID096 | `saveMedia` | Media | tests/media-persistence.test.ts; tests/upload-ownership.test.ts | CONTRACT |
-| SID097 | `saveTask` | Tasks | tests/workspace.test.ts (store only) | CONTRACT |
-| SID098 | `saveVoice` | Voice | tests/voice.test.ts; tests/bridge-voice.test.ts; tests/voiceSpeech.test.ts | CONTRACT |
-| SID099 | `setupConfirm` | Setup | tests/setup.test.ts; tests/bridge-setup.test.ts | CONTRACT |
-| SID100 | `setupDecline` | Setup | tests/setup.test.ts; tests/bridge-setup.test.ts | CONTRACT |
-| SID101 | `setupDismiss` | Setup | tests/setup.test.ts; tests/bridge-setup.test.ts | CONTRACT |
-| SID102 | `setupRetry` | Setup | tests/setup.test.ts; tests/bridge-setup.test.ts | CONTRACT |
-| SID103 | `setupRunUnsigned` | Setup | tests/setup.test.ts; tests/bridge-setup.test.ts | CONTRACT |
-| SID104 | `setupSkip` | Setup | tests/setup.test.ts; tests/bridge-setup.test.ts | CONTRACT |
-| SID105 | `setupState` | Setup | tests/setup.test.ts; tests/bridge-setup.test.ts | CONTRACT |
-| SID106 | `skipStep` | Chat | tests/bridge-chat.test.ts; tests/core-chat-orchestrator.test.ts | CONTRACT |
-| SID107 | `speak` | Voice | tests/voice.test.ts; tests/bridge-voice.test.ts; tests/voiceSpeech.test.ts | CONTRACT; live BLOCKED |
-| SID108 | `speedsById` | Model data | tests/modelIdentity.test.ts; tests/speeds.test.ts; tests/compiled-context-ipc.test.ts | CONTRACT |
-| SID109 | `speedsByRef` | Model data | tests/modelIdentity.test.ts; tests/speeds.test.ts; tests/compiled-context-ipc.test.ts | CONTRACT |
-| SID110 | `startGeniexModel` | Host bridge | tests/sidecarProtocol.test.ts; tests/runtime-contracts.test.ts | CONTRACT |
-| SID111 | `stopRun` | Code execution | tests/runcode.test.ts | CONTRACT |
-| SID112 | `tasks` | Tasks | tests/workspace.test.ts (store only) | CONTRACT |
-| SID113 | `transcribe` | Voice | tests/voice.test.ts; tests/bridge-voice.test.ts; tests/voiceSpeech.test.ts | CONTRACT; live BLOCKED |
-| SID114 | `uninstall` | Models & catalog | tests/providers.test.ts; tests/modelList.test.ts; tests/removal-safety.test.ts | CONTRACT |
-| SID115 | `uninstallDynamic` | Models & catalog | tests/providers.test.ts; tests/modelList.test.ts; tests/removal-safety.test.ts | CONTRACT |
-| SID116 | `unknownModelCheckState` | Host bridge | tests/sidecarProtocol.test.ts; tests/runtime-contracts.test.ts | CONTRACT |
-| SID117 | `updateCheck` | Updates | tests/bridge-setup.test.ts (contract only) | CONTRACT |
-| SID118 | `updateForce` | Updates | tests/bridge-setup.test.ts (contract only) | CONTRACT; live BLOCKED |
-| SID119 | `updateInstall` | Updates | tests/bridge-setup.test.ts (contract only) | CONTRACT; live BLOCKED |
-| SID120 | `updateRequirement` | Requirements | tests/requirements.test.ts; tests/requirement-updates.test.ts; tests/requirements-panel.test.tsx | CONTRACT |
-| SID121 | `updateState` | Updates | tests/bridge-setup.test.ts (contract only) | CONTRACT |
-| SID122 | `vectorModelInstall` | Knowledge | tests/knowledge-vectors.test.ts (vector path, store, pinned install); tests/multilingual-search.test.tsx; tests/knowledge-panel.test.ts; tests/knowledge-lifecycle.test.ts | CONTRACT |
-| SID123 | `vectorModelRemove` | Knowledge | tests/knowledge-vectors.test.ts (vector path, store, pinned install); tests/multilingual-search.test.tsx; tests/knowledge-panel.test.ts; tests/knowledge-lifecycle.test.ts | CONTRACT |
-| SID124 | `vectorModelStatus` | Knowledge | tests/knowledge-vectors.test.ts (vector path, store, pinned install); tests/multilingual-search.test.tsx; tests/knowledge-panel.test.ts; tests/knowledge-lifecycle.test.ts | CONTRACT |
-| SID125 | `voiceApply` | Voice | tests/voice.test.ts; tests/bridge-voice.test.ts; tests/voiceSpeech.test.ts | CONTRACT |
-| SID126 | `voiceCancelDownload` | Voice | tests/voice.test.ts; tests/bridge-voice.test.ts; tests/voiceSpeech.test.ts | CONTRACT |
-| SID127 | `voiceDownload` | Voice | tests/voice.test.ts; tests/bridge-voice.test.ts; tests/voiceSpeech.test.ts | CONTRACT; live BLOCKED |
-| SID128 | `voiceModels` | Voice | tests/voice.test.ts; tests/bridge-voice.test.ts; tests/voiceSpeech.test.ts | CONTRACT |
-| SID129 | `voiceNeeds` | Voice | tests/voice.test.ts; tests/bridge-voice.test.ts; tests/voiceSpeech.test.ts | CONTRACT |
-| SID130 | `voiceQuickInstall` | Voice | tests/voice.test.ts; tests/bridge-voice.test.ts; tests/voiceSpeech.test.ts | CONTRACT; live BLOCKED |
-| SID131 | `voiceRemove` | Voice | tests/voice.test.ts; tests/bridge-voice.test.ts; tests/voiceSpeech.test.ts | CONTRACT |
-| SID132 | `voiceStatus` | Voice | tests/voice.test.ts; tests/bridge-voice.test.ts; tests/voiceSpeech.test.ts | CONTRACT |
-| SID133 | `writeRun` | Code execution | tests/runcode.test.ts | CONTRACT |
+| SID071 | `localApiApply` | Local API | tests/local-api.test.ts (off state, 127.0.0.1 binding, key on every route, Host and Origin refused, streaming, the chat's preemption) | CONTRACT |
+| SID072 | `localApiKey` | Local API | tests/local-api.test.ts (off state, 127.0.0.1 binding, key on every route, Host and Origin refused, streaming, the chat's preemption) | CONTRACT |
+| SID073 | `localApiNewKey` | Local API | tests/local-api.test.ts (off state, 127.0.0.1 binding, key on every route, Host and Origin refused, streaming, the chat's preemption) | CONTRACT |
+| SID074 | `localApiStatus` | Local API | tests/local-api.test.ts (off state, 127.0.0.1 binding, key on every route, Host and Origin refused, streaming, the chat's preemption) | CONTRACT |
+| SID075 | `npuReset` | NPU | tests/npuLoad.test.ts; tests/npu-runtime-safety.test.ts; tests/bridge-devtools.test.ts | CONTRACT; live BLOCKED |
+| SID076 | `npuResetStatus` | NPU | tests/npuLoad.test.ts; tests/npu-runtime-safety.test.ts; tests/bridge-devtools.test.ts | CONTRACT |
+| SID077 | `npuTestRoster` | NPU | tests/npuLoad.test.ts; tests/npu-runtime-safety.test.ts; tests/bridge-devtools.test.ts | CONTRACT |
+| SID078 | `npuTestStart` | NPU | tests/npuLoad.test.ts; tests/npu-runtime-safety.test.ts; tests/bridge-devtools.test.ts | CONTRACT; live PASS |
+| SID079 | `npuTestState` | NPU | tests/npuLoad.test.ts; tests/npu-runtime-safety.test.ts; tests/bridge-devtools.test.ts | CONTRACT |
+| SID080 | `npuTestStop` | NPU | tests/npuLoad.test.ts; tests/npu-runtime-safety.test.ts; tests/bridge-devtools.test.ts | CONTRACT |
+| SID081 | `openEditedCopy` | Host bridge | tests/sidecarProtocol.test.ts; tests/runtime-contracts.test.ts | CONTRACT |
+| SID082 | `pickFolder` | Host bridge | tests/sidecarProtocol.test.ts; tests/runtime-contracts.test.ts | CONTRACT |
+| SID083 | `ping` | Host bridge | tests/sidecarProtocol.test.ts; tests/runtime-contracts.test.ts | CONTRACT |
+| SID084 | `preloadGeniexModel` | Host bridge | tests/sidecarProtocol.test.ts; tests/runtime-contracts.test.ts | CONTRACT |
+| SID085 | `readMedia` | Media | tests/media-persistence.test.ts; tests/upload-ownership.test.ts | CONTRACT |
+| SID086 | `requirementUpdates` | Requirements | tests/requirements.test.ts; tests/requirement-updates.test.ts; tests/requirements-panel.test.tsx | CONTRACT |
+| SID087 | `requirements` | Requirements | tests/requirements.test.ts; tests/requirement-updates.test.ts; tests/requirements-panel.test.tsx | CONTRACT |
+| SID088 | `resolveModel` | Models & catalog | tests/providers.test.ts; tests/modelList.test.ts; tests/removal-safety.test.ts | CONTRACT |
+| SID089 | `resolveModelIdentity` | Model data | tests/modelIdentity.test.ts; tests/speeds.test.ts; tests/compiled-context-ipc.test.ts | CONTRACT |
+| SID090 | `restartGeniexModel` | Host bridge | tests/sidecarProtocol.test.ts; tests/runtime-contracts.test.ts | CONTRACT |
+| SID091 | `routerBench` | Router | tests/router.test.ts | CONTRACT; live PASS |
+| SID092 | `routerCandidates` | Router | tests/router.test.ts | CONTRACT |
+| SID093 | `routerFileKind` | Router | tests/router.test.ts | CONTRACT |
+| SID094 | `routerInstall` | Router | tests/router.test.ts | CONTRACT; live PASS |
+| SID095 | `routerStatus` | Router | tests/router.test.ts | CONTRACT |
+| SID096 | `routerTest` | Router | tests/router.test.ts | CONTRACT; live PASS |
+| SID097 | `runCode` | Code execution | tests/runcode.test.ts | CONTRACT |
+| SID098 | `runCommand` | Code execution | tests/runcode.test.ts | CONTRACT |
+| SID099 | `runTask` | Tasks | tests/workspace.test.ts (store only) | CONTRACT; live PASS |
+| SID100 | `saveMedia` | Media | tests/media-persistence.test.ts; tests/upload-ownership.test.ts | CONTRACT |
+| SID101 | `saveTask` | Tasks | tests/workspace.test.ts (store only) | CONTRACT |
+| SID102 | `saveVoice` | Voice | tests/voice.test.ts; tests/bridge-voice.test.ts; tests/voiceSpeech.test.ts | CONTRACT |
+| SID103 | `setupConfirm` | Setup | tests/setup.test.ts; tests/bridge-setup.test.ts | CONTRACT |
+| SID104 | `setupDecline` | Setup | tests/setup.test.ts; tests/bridge-setup.test.ts | CONTRACT |
+| SID105 | `setupDismiss` | Setup | tests/setup.test.ts; tests/bridge-setup.test.ts | CONTRACT |
+| SID106 | `setupRetry` | Setup | tests/setup.test.ts; tests/bridge-setup.test.ts | CONTRACT |
+| SID107 | `setupRunUnsigned` | Setup | tests/setup.test.ts; tests/bridge-setup.test.ts | CONTRACT |
+| SID108 | `setupSkip` | Setup | tests/setup.test.ts; tests/bridge-setup.test.ts | CONTRACT |
+| SID109 | `setupState` | Setup | tests/setup.test.ts; tests/bridge-setup.test.ts | CONTRACT |
+| SID110 | `skipStep` | Chat | tests/bridge-chat.test.ts; tests/core-chat-orchestrator.test.ts | CONTRACT |
+| SID111 | `speak` | Voice | tests/voice.test.ts; tests/bridge-voice.test.ts; tests/voiceSpeech.test.ts | CONTRACT; live BLOCKED |
+| SID112 | `speedsById` | Model data | tests/modelIdentity.test.ts; tests/speeds.test.ts; tests/compiled-context-ipc.test.ts | CONTRACT |
+| SID113 | `speedsByRef` | Model data | tests/modelIdentity.test.ts; tests/speeds.test.ts; tests/compiled-context-ipc.test.ts | CONTRACT |
+| SID114 | `startGeniexModel` | Host bridge | tests/sidecarProtocol.test.ts; tests/runtime-contracts.test.ts | CONTRACT |
+| SID115 | `stopRun` | Code execution | tests/runcode.test.ts | CONTRACT |
+| SID116 | `tasks` | Tasks | tests/workspace.test.ts (store only) | CONTRACT |
+| SID117 | `transcribe` | Voice | tests/voice.test.ts; tests/bridge-voice.test.ts; tests/voiceSpeech.test.ts | CONTRACT; live BLOCKED |
+| SID118 | `uninstall` | Models & catalog | tests/providers.test.ts; tests/modelList.test.ts; tests/removal-safety.test.ts | CONTRACT |
+| SID119 | `uninstallDynamic` | Models & catalog | tests/providers.test.ts; tests/modelList.test.ts; tests/removal-safety.test.ts | CONTRACT |
+| SID120 | `unknownModelCheckState` | Host bridge | tests/sidecarProtocol.test.ts; tests/runtime-contracts.test.ts | CONTRACT |
+| SID121 | `updateCheck` | Updates | tests/bridge-setup.test.ts (contract only) | CONTRACT |
+| SID122 | `updateForce` | Updates | tests/bridge-setup.test.ts (contract only) | CONTRACT; live BLOCKED |
+| SID123 | `updateInstall` | Updates | tests/bridge-setup.test.ts (contract only) | CONTRACT; live BLOCKED |
+| SID124 | `updateRequirement` | Requirements | tests/requirements.test.ts; tests/requirement-updates.test.ts; tests/requirements-panel.test.tsx | CONTRACT |
+| SID125 | `updateState` | Updates | tests/bridge-setup.test.ts (contract only) | CONTRACT |
+| SID126 | `vectorModelInstall` | Knowledge | tests/knowledge-vectors.test.ts (vector path, store, pinned install); tests/multilingual-search.test.tsx; tests/knowledge-panel.test.ts; tests/knowledge-lifecycle.test.ts | CONTRACT |
+| SID127 | `vectorModelRemove` | Knowledge | tests/knowledge-vectors.test.ts (vector path, store, pinned install); tests/multilingual-search.test.tsx; tests/knowledge-panel.test.ts; tests/knowledge-lifecycle.test.ts | CONTRACT |
+| SID128 | `vectorModelStatus` | Knowledge | tests/knowledge-vectors.test.ts (vector path, store, pinned install); tests/multilingual-search.test.tsx; tests/knowledge-panel.test.ts; tests/knowledge-lifecycle.test.ts | CONTRACT |
+| SID129 | `voiceApply` | Voice | tests/voice.test.ts; tests/bridge-voice.test.ts; tests/voiceSpeech.test.ts | CONTRACT |
+| SID130 | `voiceCancelDownload` | Voice | tests/voice.test.ts; tests/bridge-voice.test.ts; tests/voiceSpeech.test.ts | CONTRACT |
+| SID131 | `voiceDownload` | Voice | tests/voice.test.ts; tests/bridge-voice.test.ts; tests/voiceSpeech.test.ts | CONTRACT; live BLOCKED |
+| SID132 | `voiceModels` | Voice | tests/voice.test.ts; tests/bridge-voice.test.ts; tests/voiceSpeech.test.ts | CONTRACT |
+| SID133 | `voiceNeeds` | Voice | tests/voice.test.ts; tests/bridge-voice.test.ts; tests/voiceSpeech.test.ts | CONTRACT |
+| SID134 | `voiceQuickInstall` | Voice | tests/voice.test.ts; tests/bridge-voice.test.ts; tests/voiceSpeech.test.ts | CONTRACT; live BLOCKED |
+| SID135 | `voiceRemove` | Voice | tests/voice.test.ts; tests/bridge-voice.test.ts; tests/voiceSpeech.test.ts | CONTRACT |
+| SID136 | `voiceStatus` | Voice | tests/voice.test.ts; tests/bridge-voice.test.ts; tests/voiceSpeech.test.ts | CONTRACT |
+| SID137 | `writeRun` | Code execution | tests/runcode.test.ts | CONTRACT |
 
 ## Settings groups
 
@@ -283,22 +287,23 @@ node scripts/generate-feature-matrix.mjs --check
 | SSC033 | `sec-rt-requirements` | developer | tests/settings-ui.test.ts (deep links and rendering) | CONTRACT |
 | SSC034 | `sec-rt-genies` | developer | tests/settings-ui.test.ts (deep links and rendering) | CONTRACT |
 | SSC035 | `sec-rt-endpoint` | developer | tests/settings-ui.test.ts (deep links and rendering) | CONTRACT |
-| SSC036 | `sec-sys-hardware` | developer | tests/settings-ui.test.ts (deep links and rendering) | CONTRACT |
-| SSC037 | `sec-sys-execution` | developer | tests/settings-ui.test.ts (deep links and rendering) | CONTRACT |
-| SSC038 | `sec-sys-errors` | developer | tests/settings-ui.test.ts (deep links and rendering) | CONTRACT |
-| SSC039 | `sec-sys-recovery` | developer | tests/settings-ui.test.ts (deep links and rendering) | CONTRACT |
-| SSC040 | `sec-route-dynamic` | developer | tests/settings-ui.test.ts (deep links and rendering) | CONTRACT |
-| SSC041 | `sec-diag-bench` | developer | tests/settings-ui.test.ts (deep links and rendering) | CONTRACT |
-| SSC042 | `sec-diag-suite` | developer | tests/settings-ui.test.ts (deep links and rendering) | CONTRACT |
-| SSC043 | `sec-diag-npu` | developer | tests/settings-ui.test.ts (deep links and rendering) | CONTRACT |
-| SSC044 | `sec-diag-engines` | developer | tests/settings-ui.test.ts (deep links and rendering) | CONTRACT |
-| SSC045 | `sec-diag-foundry` | developer | tests/settings-ui.test.ts (deep links and rendering) | CONTRACT |
-| SSC046 | `sec-diag-providers` | developer | tests/settings-ui.test.ts (deep links and rendering) | CONTRACT |
-| SSC047 | `sec-diag-battery` | developer | tests/settings-ui.test.ts (deep links and rendering) | CONTRACT |
-| SSC048 | `sec-diag-lab` | developer | tests/settings-ui.test.ts (deep links and rendering) | CONTRACT |
-| SSC049 | `sec-humain-cost` | ? | tests/settings-ui.test.ts (deep links and rendering) | CONTRACT |
-| SSC050 | `sec-humain-api` | ? | tests/settings-ui.test.ts (deep links and rendering) | CONTRACT |
-| SSC051 | `sec-humain-routing` | ? | tests/settings-ui.test.ts (deep links and rendering) | CONTRACT |
+| SSC036 | `sec-rt-local-api` | developer | tests/settings-ui.test.ts (deep links and rendering) | CONTRACT |
+| SSC037 | `sec-sys-hardware` | developer | tests/settings-ui.test.ts (deep links and rendering) | CONTRACT |
+| SSC038 | `sec-sys-execution` | developer | tests/settings-ui.test.ts (deep links and rendering) | CONTRACT |
+| SSC039 | `sec-sys-errors` | developer | tests/settings-ui.test.ts (deep links and rendering) | CONTRACT |
+| SSC040 | `sec-sys-recovery` | developer | tests/settings-ui.test.ts (deep links and rendering) | CONTRACT |
+| SSC041 | `sec-route-dynamic` | developer | tests/settings-ui.test.ts (deep links and rendering) | CONTRACT |
+| SSC042 | `sec-diag-bench` | developer | tests/settings-ui.test.ts (deep links and rendering) | CONTRACT |
+| SSC043 | `sec-diag-suite` | developer | tests/settings-ui.test.ts (deep links and rendering) | CONTRACT |
+| SSC044 | `sec-diag-npu` | developer | tests/settings-ui.test.ts (deep links and rendering) | CONTRACT |
+| SSC045 | `sec-diag-engines` | developer | tests/settings-ui.test.ts (deep links and rendering) | CONTRACT |
+| SSC046 | `sec-diag-foundry` | developer | tests/settings-ui.test.ts (deep links and rendering) | CONTRACT |
+| SSC047 | `sec-diag-providers` | developer | tests/settings-ui.test.ts (deep links and rendering) | CONTRACT |
+| SSC048 | `sec-diag-battery` | developer | tests/settings-ui.test.ts (deep links and rendering) | CONTRACT |
+| SSC049 | `sec-diag-lab` | developer | tests/settings-ui.test.ts (deep links and rendering) | CONTRACT |
+| SSC050 | `sec-humain-cost` | ? | tests/settings-ui.test.ts (deep links and rendering) | CONTRACT |
+| SSC051 | `sec-humain-api` | ? | tests/settings-ui.test.ts (deep links and rendering) | CONTRACT |
+| SSC052 | `sec-humain-routing` | ? | tests/settings-ui.test.ts (deep links and rendering) | CONTRACT |
 
 ## Settings rows
 
@@ -401,16 +406,17 @@ node scripts/generate-feature-matrix.mjs --check
 | SRW095 | `Execution verification (NPU evidence)` | developer | tests/settings-ui.test.ts; tests/settings-fixes.test.ts | CONTRACT |
 | SRW096 | `Last error and server log` | developer | tests/settings-ui.test.ts; tests/settings-fixes.test.ts | CONTRACT |
 | SRW097 | `Local endpoint (OpenAI-compatible)` | developer | tests/settings-ui.test.ts; tests/settings-fixes.test.ts | CONTRACT |
-| SRW098 | `Model routing (the Dynamic model)` | developer | tests/settings-ui.test.ts; tests/settings-fixes.test.ts | CONTRACT |
-| SRW099 | `Single-model benchmark` | developer | tests/settings-ui.test.ts; tests/settings-fixes.test.ts | CONTRACT |
-| SRW100 | `Benchmark suite (all models)` | developer | tests/settings-ui.test.ts; tests/settings-fixes.test.ts | CONTRACT |
-| SRW101 | `Reset the NPU (recovery)` | developer | tests/settings-ui.test.ts; tests/settings-fixes.test.ts | CONTRACT |
-| SRW102 | `NPU load test` | developer | tests/settings-ui.test.ts; tests/settings-fixes.test.ts | CONTRACT |
-| SRW103 | `Engine comparison (runtime vs Foundry Local)` | developer | tests/settings-ui.test.ts; tests/settings-fixes.test.ts | CONTRACT |
-| SRW104 | `Foundry Local settings (server, cache, models)` | developer | tests/settings-ui.test.ts; tests/settings-fixes.test.ts | CONTRACT |
-| SRW105 | `Providers and artifact sources` | developer | tests/settings-ui.test.ts; tests/settings-fixes.test.ts | CONTRACT |
-| SRW106 | `Battery draw` | developer | tests/settings-ui.test.ts; tests/settings-fixes.test.ts | CONTRACT |
-| SRW107 | `Prompt lab` | developer | tests/settings-ui.test.ts; tests/settings-fixes.test.ts | CONTRACT |
+| SRW098 | `Local API for other apps (key, on/off)` | developer | tests/settings-ui.test.ts; tests/settings-fixes.test.ts | CONTRACT |
+| SRW099 | `Model routing (the Dynamic model)` | developer | tests/settings-ui.test.ts; tests/settings-fixes.test.ts | CONTRACT |
+| SRW100 | `Single-model benchmark` | developer | tests/settings-ui.test.ts; tests/settings-fixes.test.ts | CONTRACT |
+| SRW101 | `Benchmark suite (all models)` | developer | tests/settings-ui.test.ts; tests/settings-fixes.test.ts | CONTRACT |
+| SRW102 | `Reset the NPU (recovery)` | developer | tests/settings-ui.test.ts; tests/settings-fixes.test.ts | CONTRACT |
+| SRW103 | `NPU load test` | developer | tests/settings-ui.test.ts; tests/settings-fixes.test.ts | CONTRACT |
+| SRW104 | `Engine comparison (runtime vs Foundry Local)` | developer | tests/settings-ui.test.ts; tests/settings-fixes.test.ts | CONTRACT |
+| SRW105 | `Foundry Local settings (server, cache, models)` | developer | tests/settings-ui.test.ts; tests/settings-fixes.test.ts | CONTRACT |
+| SRW106 | `Providers and artifact sources` | developer | tests/settings-ui.test.ts; tests/settings-fixes.test.ts | CONTRACT |
+| SRW107 | `Battery draw` | developer | tests/settings-ui.test.ts; tests/settings-fixes.test.ts | CONTRACT |
+| SRW108 | `Prompt lab` | developer | tests/settings-ui.test.ts; tests/settings-fixes.test.ts | CONTRACT |
 
 ## Smart functions
 

@@ -9,6 +9,7 @@ import { DEFAULT_VOICE_SETTINGS, VOICE_MODELS } from "../core/voiceModels";
 import { planNpu } from "../core/budget";
 import { nextRun } from "../core/schedule";
 import { VersionBook } from "../core/versionBook";
+import { readBool, readSetting } from "../shared/settingsSchema";
 import type { History } from "../core/versions";
 import { textOf } from "../core/attachments";
 import type { Session } from "../core/build";
@@ -16,6 +17,13 @@ import { SKELETONS } from "../core/skeletons";
 import { browse, dockerVariants } from "../core/browse";
 import { nativeRow } from "../core/native";
 import { createMockBench } from "./mockBench";
+
+/** The local API's status in the preview: nothing listens in a browser, the switch only shows its states. */
+function mockLocalApi(s: Settings, served: number): import("../core/localApi").LocalApiStatus {
+  if (!readBool(s, "localApiEnabled")) return { state: "off", port: null, url: null, error: null, served: 0 };
+  const port = Number(readSetting(s, "localApiPort"));
+  return { state: "listening", port, url: `http://127.0.0.1:${port}/v1`, error: null, served };
+}
 
 export function installMockIfNeeded() {
   if (window.mkmn) return;
@@ -382,6 +390,11 @@ export function installMockIfNeeded() {
     humainModels: async () => [],
     humainOperation: async () => ({ type: "json", value: null }),
     pickGeniex: async () => null,
+    // the local API: nothing listens in the browser preview; the switch only shows its states
+    localApiApply: async () => mockLocalApi(settings, 0),
+    localApiStatus: async () => mockLocalApi(settings, 3),
+    localApiKey: async () => "mkmn-preview-key-not-real",
+    localApiNewKey: async () => "mkmn-preview-key-not-real-2",
     runtimeInfo: async () => ({ choices: [{ id: "npu", available: true, note: "Snapdragon NPU, through GenieX." }, { id: "gpu", available: true, note: "Qualcomm Adreno X1-85 GPU" }, { id: "cpu", available: true, note: "Works on every PC." }], note: "Runs on the NPU of a Snapdragon X with GenieX. Fastest and lightest on the battery.", llamaPath: null, llamaVersion: null, llamaAvailable: true, cpuName: "Snapdragon X Elite", cpuThreads: 12, ramGB: 16, gpus: [{ name: "Qualcomm Adreno X1-85 GPU", vramGB: null }], problems: [] }),
     installLlamaServer: async () => undefined,
     pickLlamaServer: async () => null,

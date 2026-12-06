@@ -90,6 +90,7 @@ import { registerVoice } from "./register/voice";
 import { registerKnowledge } from "./register/knowledge";
 import { registerTasks } from "./register/tasks";
 import { registerAgent } from "./register/agent";
+import { registerLocalApi } from "./register/localApi";
 import { registerFoundry } from "./register/foundry";
 import { registerBench } from "./register/bench";
 import { registerModels } from "./register/models";
@@ -2445,6 +2446,14 @@ const docEditReviews = new Map<string, (ok: boolean) => void>();
 
 registerAgent(dispatcher, { agentRuns, docEditReviews, runAgent, runDocEditAgent });
 
+// The local API other apps on this PC call (off by default): its requests take the runtime lease and
+// start the model through ensureServer, the same path as the app's own chats.
+const localApi = registerLocalApi(dispatcher, {
+  configDir: path.dirname(settingsFile()), settings, installedEntries, lastLoaded: () => lastLoadedEntry,
+  ensureServer: (entry, o) => ensureServer(entry, o), refOf: entryRef,
+});
+void localApi.apply().catch((e) => console.warn(`[local-api] could not start: ${(e as Error).message}`));
+
 /** The sidecar's own fs, as the loop's DocEditFs sees it. */
 const docEditFs: DocEditFs = {
   readFile: (p) => fs.promises.readFile(p),
@@ -2556,6 +2565,8 @@ dispatcher.register("appShutdown", () => {
   // the host); the person's stop settles cancelled, never failed.
   for (const c of agentRuns.values()) { try { c.abort(); } catch { /* already aborted */ } }
   agentRuns.clear();
+  // the local API stops listening: nothing answers once the app is closing
+  void localApi.stop().catch(() => undefined);
   return { ok: true, closing: true };
 });
 

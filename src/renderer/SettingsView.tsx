@@ -11,6 +11,7 @@ import { FoundryPanel } from "./FoundryPanel";
 import { ProviderMatrix } from "./ProviderMatrix";
 import { PromptLab } from "./PromptLab";
 import { RuntimePanel } from "./RuntimePanel";
+import { LocalApiPanel } from "./LocalApiPanel";
 import { BatteryProbe } from "./BatteryProbe";
 import { useDocumentVisible } from "./useDocumentVisible";
 import { Benchmark } from "./Benchmark";
@@ -1919,6 +1920,11 @@ export function SettingsView({ settings, hw, info, server, voice, items, onSave,
         </div>
         {copyErr && <div className="warn small" role="alert">The clipboard refused the copy. Select the address above and copy it by hand.</div>}
         <div className="muted small">Stopping the server unloads the current model. A chat that needs it starts it again.</div>
+      </section>
+
+      <section id="sec-rt-local-api" tabIndex={-1}>
+        <h2>Local API</h2>
+        <LocalApiPanel settings={settings} save={async (p) => { await save(p); }} />
       </section>
 
       <SubHead>This PC</SubHead>

@@ -120,6 +120,18 @@ export const SETTINGS_SCHEMA = [
     legacy: { tab: "adv-system", section: "sec-sys-devtools" },
   },
   {
+    key: "localApiEnabled", type: "boolean", default: false,
+    scope: "app", level: "advanced", group: "developer", applies: "now",
+    label: "Local API", description: "Let other apps on this PC use your local models with a key.",
+    oldWords: ["api server", "openai compatible", "openai api", "local server", "1337", "jan"],
+  },
+  {
+    key: "localApiPort", type: "number", default: 18190, min: 1024, max: 65535,
+    scope: "app", level: "advanced", group: "developer", applies: "now",
+    label: "Local API port", description: "The port other apps call on 127.0.0.1.",
+    oldWords: ["api port", "server port"],
+  },
+  {
     key: "migrateLegacyData", type: "boolean", default: false,
     scope: "app", level: "advanced", group: "general", applies: "restart",
     label: "Legacy data copy", description: "Copy the old data folder on next start.",

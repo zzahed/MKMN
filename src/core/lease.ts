@@ -1,4 +1,4 @@
-export type LeaseOwner = "chat" | "task" | "bench" | "test";
+export type LeaseOwner = "chat" | "task" | "bench" | "test" | "api";
 
 export interface Lease {
   id: string;
@@ -6,6 +6,8 @@ export interface Lease {
   label: string;
   acquiredAt: number;
   release: () => void;
+  /** Set by a holder that gives the NPU up when asked (the local API): stops its work, which then releases. */
+  preempt?: () => void;
 }
 
 export class RuntimeLeaseManager {
@@ -28,7 +30,7 @@ export class RuntimeLeaseManager {
   /**
    * Immediately attempts to acquire the lease. Returns null if busy.
    */
-  acquire(owner: LeaseOwner, label: string): Lease | null {
+  acquire(owner: LeaseOwner, label: string, preempt?: () => void): Lease | null {
     if (this.activeLease !== null) {
       return null;
     }
@@ -37,6 +39,7 @@ export class RuntimeLeaseManager {
       owner,
       label,
       acquiredAt: Date.now(),
+      preempt,
       release: () => {
         if (this.activeLease?.id === lease.id) {
           this.activeLease = null;
@@ -73,6 +76,20 @@ export class RuntimeLeaseManager {
 
       this.queue.push(entry);
     });
+  }
+
+  /**
+   * Acquires the lease, asking a holder that gives way (the local API) to stop first and
+   * waiting up to `timeoutMs` for it to let go. Null when the lease is held by anything else.
+   */
+  async acquireOrPreempt(owner: LeaseOwner, label: string, timeoutMs = 10_000): Promise<Lease | null> {
+    const immediate = this.acquire(owner, label);
+    if (immediate) return immediate;
+    const held = this.activeLease;
+    if (!held?.preempt) return null;
+    const waiting = this.acquireOrWait(owner, label, timeoutMs);
+    held.preempt();
+    return waiting.catch(() => null);
   }
 
   private pump() {

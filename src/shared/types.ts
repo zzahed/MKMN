@@ -599,6 +599,9 @@ export interface Settings {
   idleReleaseSec?: number;
   /** Start loading the chat's local model at the first typed character (Speed & memory; off by default). */
   warmUpWhileTyping?: boolean;
+  /** The local API other apps on this PC can call (off by default; 127.0.0.1 only, with the install's key). */
+  localApiEnabled?: boolean;
+  localApiPort?: number;
   startupTimeoutSec?: number;
   loadingStrategy?: "always" | "demand";
   powerProfile?: "auto" | "burst" | "sustained_high_performance" | "power_saver" | "high_performance" | "balanced" | "low_balanced" | "high_power_saver" | "low_power_saver";

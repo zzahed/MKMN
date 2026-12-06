@@ -1170,6 +1170,11 @@ export function createTauriApi(): MkmnApi {
       return sidecarCall<{ state: string; count?: number; error?: string } | null>("knowledgeBuild", projectId, files).catch(() => null);
     },
 
+    localApiApply: () => sidecarCall("localApiApply"),
+    localApiStatus: () => sidecarCall("localApiStatus"),
+    localApiKey: () => sidecarCall("localApiKey"),
+    localApiNewKey: () => sidecarCall("localApiNewKey"),
+
     async pickGeniex(): Promise<string | null> {
       return null;
     },

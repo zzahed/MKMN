@@ -118,6 +118,7 @@ export const SETTINGS_SEARCH: SettingsEntry[] = [
   { label: "Execution verification (NPU evidence)", tab: "developer", section: "sec-sys-execution", aliases: ["telemetry", "htp counters", "verified"] },
   { label: "Last error and server log", tab: "developer", section: "sec-sys-errors", aliases: ["error", "log", "crash"] },
   { label: "Local endpoint (OpenAI-compatible)", tab: "developer", section: "sec-rt-endpoint", aliases: ["api", "cherry studio", "vs code", "127.0.0.1"] },
+  { label: "Local API for other apps (key, on/off)", tab: "developer", section: "sec-rt-local-api", aliases: ["api server", "api key", "openai api", "jan", "1337", "other apps"] },
   { label: "Model routing (the Dynamic model)", tab: "developer", section: "sec-route-dynamic", aliases: ["dynamic", "pack", "router", "roles"] },
   { label: "Single-model benchmark", tab: "developer", section: "sec-diag-bench", aliases: ["benchmark", "tok/s", "ttft", "speed test"] },
   { label: "Benchmark suite (all models)", tab: "developer", section: "sec-diag-suite", aliases: ["benchmark", "launch check", "suite"] },

@@ -645,7 +645,8 @@ export async function runChatOrchestrator(host: ChatHost, id: string, entryId: s
   stopBackgroundCompactions();
   // the runtime lease covers the whole turn, preparations included: the `chats` map alone says nothing until the
   // model server is being started, and a task, a test or a benchmark starting in that window would fight over the NPU
-  const lease = runtimeLease.acquire("chat", `Chat ${id}`);
+  // an answer the local API is streaming to another program gives way: the person's own chat comes first
+  const lease = await runtimeLease.acquireOrPreempt("chat", `Chat ${id}`);
   if (!lease) {
     const who = runtimeLease.currentOwner();
     host.send({
