@@ -19,6 +19,8 @@ export interface PreparedTurn {
   useCheck: boolean;
   /** The steps that plan, write, test and fix files (decks, templates, pages, programs). */
   useBuild: boolean;
+  /** The tools of the user's tool servers (MCP) may be offered to this message. */
+  useMcp: boolean;
 }
 
 export function prepareTurn(settings: Settings, messages: ChatMessage[], opts: Pick<ChatOptions, "subagents">): PreparedTurn {
@@ -49,5 +51,6 @@ export function prepareTurn(settings: Settings, messages: ChatMessage[], opts: P
   const useLoop = settings.agentLoop && may("improve");
   const useCheck = settings.autoCheck && may("check");
   const useBuild = may("build"); // the steps that plan, write, test and fix files (decks, templates, pages, programs)
-  return { messages, onCommand, asked, agentsOptIn, useLoop, useCheck, useBuild };
+  const useMcp = may("mcp");
+  return { messages, onCommand, asked, agentsOptIn, useLoop, useCheck, useBuild, useMcp };
 }
