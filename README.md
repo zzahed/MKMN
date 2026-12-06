@@ -22,9 +22,15 @@
 MKMN AI is an independent project: it is not affiliated with HUMAIN or Qualcomm,
 and they do not develop, sponsor or endorse it.
 
-Release status: v0.0.2 (latest published stable; [notes](docs/releases/RELEASE_NOTES_v0.0.2.md))
+### Release status
 
-Release candidate: v0.0.3-rc.5 for the controlled HUMAIN pilot. See the [candidate notes](docs/releases/RELEASE_NOTES_v0.0.3-rc.5.md) for changes and installer verification. The [latest public stable release](https://github.com/zzahed/MKMN/releases/latest) is v0.0.2.
+| Release | State | Notes |
+| :--- | :--- | :--- |
+| **v0.0.2** | Latest stable, [published](https://github.com/zzahed/MKMN/releases/latest) | [Release notes](docs/releases/RELEASE_NOTES_v0.0.2.md) |
+| **v0.0.3-rc.5** | Candidate for the controlled HUMAIN pilot; the GitHub release is a draft, so its installer is not public yet | [Candidate notes](docs/releases/RELEASE_NOTES_v0.0.3-rc.5.md) |
+| v0.0.3-rc.3 | Latest published pilot prerelease | [Prerelease](https://github.com/zzahed/MKMN/releases/tag/v0.0.3-rc.3) · [Notes](docs/releases/RELEASE_NOTES_v0.0.3-rc.3.md) |
+
+Release candidate: v0.0.3-rc.5 is the version of the source on `main`. For everyday use, install v0.0.2.
 
 MKMN AI is a personal AI workspace built to explore and demonstrate what
 HUMAIN's Snapdragon X2 Elite laptop can do. It runs AI models directly on the
@@ -214,8 +220,25 @@ To build only the installer by hand, after `pnpm dist` has built the app once,
 pass the version from `package.json`:
 
 ```powershell
-makensis /DVERSION=0.0.3-rc.2 installer.nsi
+makensis /DVERSION=0.0.3-rc.5 installer.nsi
 ```
+
+**No Snapdragon laptop?** You can still work on the window on any PC. It runs
+in a browser with made-up data (see
+[UI work without a Snapdragon laptop](CONTRIBUTING.md#ui-work-without-a-snapdragon-laptop)):
+
+```powershell
+pnpm --ignore-workspace install --frozen-lockfile
+pnpm dev:renderer
+```
+
+Then open `http://localhost:5173/mock.html`. Model loading, speed and the
+meters' real values still need a Snapdragon X laptop.
+
+Before opening a pull request, run `pnpm typecheck`, `pnpm lint`,
+`pnpm regen:check` and `pnpm test`, plus
+`cargo check --manifest-path src-tauri\Cargo.toml` when Rust changed. The full
+list is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 | Folder | Contents |
 | --- | --- |
