@@ -1,6 +1,6 @@
 {
   "name": "mkmn",
-  "version": "0.0.3-rc.3",
+  "version": "0.0.3-rc.4",
   "description": "MKMN AI — Private AI, powered by your PC. Local-first AI workspace for Windows 11 ARM64 (Qualcomm Snapdragon X Elite / Hexagon NPU 45 TOPS).",
   "keywords": [
     "snapdragon",
@@ -99,8 +99,8 @@
       "uuid": "^11.1.1",
       "minimatch": "^11.0.4",
       "katex": "^0.19.0",
-      "cross-spawn": "^7.1.1",
-      "dompurify": "^3.5.0"
+      "cross-spawn": "^7.1.2",
+      "dompurify": "^3.5.1"
     }
   }
 }
