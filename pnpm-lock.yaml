@@ -122,8 +122,8 @@ importers:
         specifier: ^0.19.0
         version: 0.19.1
       lucide-static:
-        specifier: ^1.79.0
-        version: 1.79.0
+        specifier: ^1.87.0
+        version: 1.87.0
       mermaid:
         specifier: ^12.3.0
         version: 12.3.0
@@ -2455,8 +2455,8 @@ packages:
   lru-cache@5.1.1:
     resolution: {integrity: sha512-KpNARQA3Iwv+jTA0utUVVbrh+Jlrr1Fv0e56GGzAFOXN7dk/FviaDW8LHmK52DlcH4WP2n6gI8vN1aesBFgo9w==}
 
-  lucide-static@1.79.0:
-    resolution: {integrity: sha512-1Oq9qzywx2Sa16LRGju97VvqSMBxq2R9GtBWYW4sfX+qpNJRLNLJq2wWvA4NODfdgknHOJBkqhjxpFRlvXehLg==}
+  lucide-static@1.87.0:
+    resolution: {integrity: sha512-PqBn/aXv1MQLE18HqRO9iBzaH7nehke0Yu9B1Js/PFv0penav2j7LcyHr7lf30ssB1cNjW13OkuYmFfOwYGj+g==}
 
   lz-string@1.5.0:
     resolution: {integrity: sha512-h5bgJWpxJNswbU7qCrV0tIKQCaS3blPDrqKWx+QxzuzL1zGUzij9XCWLrSLsJPu5t+eWA/ycetzYAO5IOMcWAQ==}
@@ -5286,7 +5286,7 @@ snapshots:
     dependencies:
       yallist: 3.1.1
 
-  lucide-static@1.79.0: {}
+  lucide-static@1.87.0: {}
 
   lz-string@1.5.0: {}
 
