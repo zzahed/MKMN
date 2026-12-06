@@ -462,6 +462,14 @@ describe("pdf locator", () => {
     expect(parseLocatorReply("I do not know", 3)).toBeNull();
     expect(parseLocatorReply("9", 3)).toBeNull();
   });
+  it("does not take a thinking model's thought or a guess for the locator's answer", () => {
+    // recorded: qualcomm/Qwen3-8B on GenieX, 12 sections, "Did Aramco make a profit for Q3 2026?";
+    // the numbers sat before a lone </think> and the picks loaded the glossary page
+    expect(parseLocatorReply("3, 8, 12, 15, 24, 23, 11</think>\n\n</section>", 12)).toBeNull();
+    expect(parseLocatorReply("hm, maybe 4</think>\n\n2, 5", 12)).toEqual([1, 4]);
+    expect(parseLocatorReply("2, 5, 30", 12)).toBeNull(); // a section that does not exist: guessed
+    expect(parseLocatorReply("<think>\n\n</think>\n\nall", 12)).toHaveLength(12);
+  });
   it("keeps only the located chapter of the newest question", async () => {
     const msgs = [
       { role: "user" as const, content: `${wrapPdfDoc("c.pdf", text, 4000)}\n\nWhat is a sequence?` },

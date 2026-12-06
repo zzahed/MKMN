@@ -38,7 +38,7 @@ import { compactConversation, compacted, foldedText, isValidSummary, KEEP_SHARE,
 import { digestOf, isFilesMessage, isMemoMessage } from "./memo";
 import { promptTokens, tokensOf } from "./context";
 import { DESCRIBE_INSTRUCTIONS, describePrompt, describers, imageBlock, imageKey, imageLost, imagesOf, swapImages } from "./vision";
-import { hasPdfDocs, locatorMessages, parseLocatorReply, questionOf, resolvePdfDocs } from "./pdfSections";
+import { hasPdfDocs, locatorAnswer, locatorMessages, parseLocatorReply, questionOf, resolvePdfDocs } from "./pdfSections";
 import { improve } from "./improve";
 import { artifactsIn, stripPromptLeak } from "./artifacts";
 import { mergeFiles } from "./bundle";
@@ -1047,7 +1047,7 @@ export async function runChatOrchestrator(host: ChatHost, id: string, entryId: s
         // "all" from the locator means the question is about the whole material: map-reduce.
         // The thinking tags (a thinking model may wrap its reply) are stripped first; the
         // words are the attached-PDF locator's own reply contract.
-        const whole = /^ *(all)\b/.test((locatorReply ?? "").replace(/<think>[\s\S]*?<\/think>/gi, "").trim().toLowerCase());
+        const whole = /^(all)\b/.test(locatorAnswer(locatorReply ?? ""));
         let body = "";
         let used = 0;
         let leftOut = 0;
