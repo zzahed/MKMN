@@ -15,7 +15,7 @@
 
 import * as http from "node:http";
 import type { AddressInfo } from "node:net";
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { randomBytes, timingSafeEqual } from "node:crypto";
 
 export const LOCAL_API_HOST = "127.0.0.1";
 export const LOCAL_API_MAX_BODY = 4 * 1024 * 1024;
@@ -63,14 +63,15 @@ export function newLocalApiKey(): string {
   return `mkmn-${randomBytes(32).toString("base64url")}`;
 }
 
-const digest = (s: string) => createHash("sha256").update(s, "utf8").digest();
-
-/** Whether the Authorization header carries the key, compared in constant time. */
+/** Whether the Authorization header carries the key, compared in constant time. Every key has the
+ *  same length (a random value, not a password), so checking the length first tells nothing. */
 export function keyMatches(header: string | undefined, key: string): boolean {
   if (!key || typeof header !== "string") return false;
   const m = /^Bearer\s+(\S+)\s*$/i.exec(header);
   if (!m) return false;
-  return timingSafeEqual(digest(m[1]), digest(key));
+  const given = Buffer.from(m[1], "utf8");
+  const wanted = Buffer.from(key, "utf8");
+  return given.length === wanted.length && timingSafeEqual(given, wanted);
 }
 
 /** Whether the Host header names this server: the loopback address or localhost, on this port. */

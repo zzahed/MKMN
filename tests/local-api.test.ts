@@ -349,3 +349,24 @@ describe("the internal model server is not offered to other apps", () => {
     expect(apiRow).toMatch(/cherry studio/);
   });
 });
+
+describe("the internal GenieX servers refuse web pages' reads", () => {
+  it("the router is started with --origins set to its own address, when GenieX documents the flag", async () => {
+    const { originsArgs } = await import("../src/core/geniex");
+    expect(originsArgs("  --origins string     Allowed CORS origins (default \"*\")", "127.0.0.1:18182")).toEqual(["--origins", "http://127.0.0.1:18182"]);
+    expect(originsArgs("  --host string  Server listen address", "127.0.0.1:18182")).toEqual([]);
+    expect(originsArgs("  --origins-list x", "127.0.0.1:18182")).toEqual([]);
+    const { readFileSync } = await import("node:fs");
+    expect(readFileSync("src/sidecar/main.ts", "utf8")).toMatch(/routerSrv = new ServerManager\(\{[^\n]*originsArgs\(help, ROUTER_HOST\)/);
+  });
+});
+
+describe("the local API's bridge methods", () => {
+  it("are declared once in the window's API", async () => {
+    const { readFileSync } = await import("node:fs");
+    const api = readFileSync("src/shared/api.ts", "utf8");
+    for (const m of ["localApiApply", "localApiStatus", "localApiKey", "localApiNewKey"]) {
+      expect(api.split("\n").filter((line) => line.trimStart().startsWith(`${m}(`)), m).toHaveLength(1);
+    }
+  });
+});
