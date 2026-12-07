@@ -91,7 +91,7 @@ describe("Models library cards", () => {
 
 describe("Models library rows", () => {
   it("show the reference speed in words a second, labelled as the test PC's", () => {
-    expect(models).toContain("test PC · about ${wordsPerSec(sc.tokPerSec)} words/s");
+    expect(models).toContain(`test PC · about \${wordsPerSec(sc.tokPerSec)} words/s`);
     expect(models).not.toContain("tok/s`");
     expect(wordsPerSec(40)).toBe(30);
     expect(wordsPerSec(0.4)).toBe(1);

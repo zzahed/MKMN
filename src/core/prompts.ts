@@ -7,6 +7,8 @@ import { VISUAL_OVERVIEW, visualRules, type VisualRoute } from "./visualRoute";
 import { replyReserve, tokensOf } from "./context";
 import { IDENTITY_BLOCK } from "./harness/identity";
 import { CITATIONS_INSTRUCTIONS } from "./cite";
+import { mcpInstructions } from "./mcpTools";
+import type { McpTool } from "../shared/mcp";
 
 /**
  * The registry of the app's own instruction blocks, and the budget that decides which of them a request carries
@@ -41,6 +43,8 @@ export interface Relevance {
   /** The loaded knowledge sections are on the request: the citation markers' rules. An explicit opt-in, on purpose —
    * unlike the flags above, unset means OFF: citations must never ride a request that carries no sections to cite. */
   citations?: boolean;
+  /** The tools of the user's tool servers (MCP) this request may call. Unset means OFF, like citations: no server, no rules. */
+  mcp?: readonly McpTool[];
 }
 
 export interface InstructionBlock {
@@ -71,6 +75,7 @@ export const INSTRUCTION_BLOCKS: InstructionBlock[] = [
   { name: "search", covers: "SEARCH_INSTRUCTIONS", priority: 50, when: (r) => r.web, text: SEARCH_INSTRUCTIONS },
   { name: "images", covers: "IMAGE_INSTRUCTIONS", priority: 50, when: (r) => r.images, text: IMAGE_INSTRUCTIONS },
   { name: "subagent", covers: "SUBAGENT_INSTRUCTIONS", priority: 50, when: (r) => r.agents, text: SUBAGENT_INSTRUCTIONS },
+  { name: "mcp", covers: "MCP_INSTRUCTIONS", priority: 51, when: (r) => !!r.mcp?.length, text: (r) => mcpInstructions(r.mcp ?? []) },
   { name: "citations", covers: "CITATIONS_INSTRUCTIONS", priority: 45, when: (r) => r.citations === true, text: CITATIONS_INSTRUCTIONS },
   { name: "overview", covers: "VISUAL_OVERVIEW", priority: 40, when: (r) => r.artifacts && r.drawn, text: VISUAL_OVERVIEW }
 ];

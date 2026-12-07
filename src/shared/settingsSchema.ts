@@ -419,6 +419,15 @@ export const SETTINGS_SCHEMA = [
     oldWords: ["tools on command only", "slash words", "command only", "tools"],
     legacy: { tab: "behavior", section: "sec-chats-tools" },
   },
+  {
+    key: "mcpServers", type: "object", default: {},
+    scope: "app", level: "advanced", group: "chats", applies: "now",
+    label: "Tool servers", description: "Programs and services whose tools a chat may call.",
+    tooltip: "Tool servers use the Model Context Protocol (MCP). Every call asks for your approval first.",
+    oldWords: ["mcp", "model context protocol", "connectors", "tools", "integrations"],
+    thisPcOnly: "a tool server is a program MKMN starts: it is chosen on this PC, never by an imported file",
+    legacy: { tab: "chats", section: "sec-chats-mcp" },
+  },
 
   // ------------------------------------------------------- Files & projects
   {

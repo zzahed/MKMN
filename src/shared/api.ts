@@ -333,6 +333,12 @@ export interface MkmnApi {
   humainRealtimeClose(session: string): Promise<void>;
   humainKeySaved(credential: import("./humain").HumainProvider): Promise<boolean>;
   humainSaveKey(credential: import("./humain").HumainProvider, key: string | null): Promise<void>;
+  /** Tool servers (MCP): connects to one and lists its tools. */
+  mcpTest(server: import("./mcp").McpServer): Promise<import("./mcp").McpTestResult>;
+  /** Whether an HTTP tool server has a saved token. */
+  mcpTokenSaved(id: string): Promise<boolean>;
+  /** Saves (or with null, removes) an HTTP tool server's token, sealed for this Windows user. */
+  mcpSaveToken(id: string, token: string | null): Promise<void>;
   humainModels(provider: import("./humain").HumainProvider): Promise<import("./humain").HumainModel[]>;
   humainOperation(provider: import("./humain").HumainProvider, method: string, path: string, body?: unknown,
     upload?: import("./humain").HumainUpload): Promise<import("./humain").HumainResult>;

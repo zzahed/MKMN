@@ -1,5 +1,5 @@
 import { rowAction } from "./rowAction";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { Artifact, ArtifactKind, Project } from "../shared/types";
 import { kindLabel } from "./ArtifactView";
 import { VersionedViewer, versionTitle } from "./VersionMenu";
@@ -20,13 +20,13 @@ export function Artifacts({ artifacts, projects, openId, onOpen, onDelete, onExp
   const [q, setQ] = useState("");
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const toggle = (id: string) => setExpanded((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  const matches = (a: Artifact) => (kind === "all" || a.kind === kind) && (!q.trim() || (a.title + " " + a.content).toLowerCase().includes(q.trim().toLowerCase()));
+  const matches = useCallback((a: Artifact) => (kind === "all" || a.kind === kind) && (!q.trim() || (a.title + " " + a.content).toLowerCase().includes(q.trim().toLowerCase())), [kind, q]);
   const shown = useMemo(() => {
     const when = (e: ArtifactEntry) => (e.t === "group" ? e.updated : e.artifact.updated);
     return groupArtifacts(artifacts)
       .filter((e) => (e.t === "group" ? e.files.some(matches) : matches(e.artifact)))
       .sort((a, b) => when(b) - when(a));
-  }, [artifacts, kind, q]);
+  }, [artifacts, matches]);
   const open = artifacts.find((a) => a.id === openId);
   const openGroup = useMemo(() => {
     const g = groupArtifacts(artifacts).find((e) => e.t === "group" && e.files.some((f) => f.id === openId));

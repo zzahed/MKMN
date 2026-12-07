@@ -133,7 +133,7 @@ export function FoundryPanel() {
   const server = data?.server ?? null;
   const running = !!server?.running;
   const endpoint = server?.webUrls?.[0] ?? "";
-  const cache = data?.cache ?? [];
+  const cache = useMemo(() => data?.cache ?? [], [data?.cache]);
   const models = useMemo(() => {
     const q = query.trim().toLowerCase();
     return q ? cache.filter((m) => m.alias.toLowerCase().includes(q) || m.device.toLowerCase().includes(q)) : cache;
