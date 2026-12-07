@@ -1,20 +1,16 @@
 import { newChapters } from "./chapters";
-import type { ArtifactKind, BuildCall, BuildRun, BuildStage, BuildStep, ChatEvent, ChatMessage, ChatStats, WriterRole } from "../shared/types";
+import type { BuildCall, BuildRun, BuildStage, BuildStep, ChatEvent, ChatMessage, ChatStats, WriterRole } from "../shared/types";
 import { withAnswer } from "./chat";
 import { settle, type SettleGate } from "./harness/settle";
 import type { SettledStep } from "./harness/run";
-import { ARTIFACT_INSTRUCTIONS, parseSegments } from "./artifacts";
-import { routeVisual, VISUAL_OVERVIEW } from "./visualRoute";
-import { BLOCK_INSTRUCTIONS } from "./blocks";
+import { ARTIFACT_INSTRUCTIONS } from "./artifacts";
+import { routeVisual } from "./visualRoute";
 import { FileLike, linkedFiles, mergeFiles, wireHtml } from "./bundle";
-import { Skeleton, skeletonFor as startingPageFor } from "./skeletons";
-/** The tested page a request starts from, except for a game with a world (a platformer, an RPG): a word like "timer" in it must not send it to the stopwatch. */
-const skeletonFor = (request: string) => (WORLD_WORDS.test(request) ? null : startingPageFor(request));
-import { GAME_WORDS, ARCADE_WORDS, ENGINE_DOC, WORLD_WORDS, explicitWay, gameFileName } from "./engine";
+import { Skeleton } from "./skeletons";
+import { GAME_WORDS, ARCADE_WORDS, WORLD_WORDS, explicitWay, gameFileName } from "./engine";
 import { engineExamplesFor } from "./engineSkeletons";
 import { buildXPage, readBuild, resumable } from "./xbuild";
 import { buildProgram } from "./construct/pipeline";
-import { stubUnits } from "./construct/assemble";
 import { pickTemplate, templatePage } from "./construct/templates";
 import { readMark } from "./construct/marks";
 import type { Scenario } from "./construct/scenarios";
@@ -23,14 +19,23 @@ import { editXPage } from "./xedit";
 import { takeParts } from "./slidePicks";
 import { usesBlocks } from "./gameBlocks";
 import { loadIcons } from "./page/iconTable";
-import { FOCUS_FROM, Range, diffText, errorLines, excerpts, outline, outlineText, resolveSpots } from "./focus";
+import { FOCUS_FROM, Range, diffText, errorLines, excerpts, outlineText, resolveSpots } from "./focus";
 import { applyEdits, blame, latestArtifacts, parseReply, plainScript, rawFile, REPAIR_INSTRUCTIONS, repairPrompt, stripEdits, withoutPointers } from "./review";
-import { ProbePlan, inlineScripts, lostEffects, quickErrors } from "./codecheck";
+import { ProbePlan, lostEffects, quickErrors } from "./codecheck";
 import { artifactsIn, replaceArtifact } from "./artifacts";
 import { stripSubagents } from "./agents";
 import { withSystem } from "./effort";
 import { parseYesNo, yesNoPrompt, Q } from "./router";
 import { escapeRe } from "./escape";
+import { skeletonFor, type Plan, PLANNER_INSTRUCTIONS, wantsFiles, planPreview, BEHAVIOUR_WORDS, GAME_OR_TOOL, RESUME_WORDS, directPlan, looksLikeChange, guessFile, OFFICE_FILE, parsePlan } from "./buildPlan";
+import { kindOfFile, artifactText, stubHistory, textOf, scriptOf, lostSurface, interfaceOf, clip, plannerPrompt, rank, skeletonFile } from "./buildContext";
+import { docNote, RULES, SPEC_INSTRUCTIONS, specPrompt, cleanSpec, writerInstructions, writerPrompt, closeHtml, slideNumberOf, slideSpan, EDITOR_INSTRUCTIONS, LOCATOR_INSTRUCTIONS, editorPrompt, cleanFile, rewriteIsSound } from "./buildPrompts";
+import { LOOK_INSTRUCTIONS, lookPrompt, parseLook, plural, seenProblems } from "./buildChecks";
+// The parts of the build that are not the run itself live in their own modules; their names stay importable from here.
+export { MAX_PLAN_FILES, type PlanFile, type Plan, PLANNER_INSTRUCTIONS, wantsFiles, needsTools, planPreview, WANTS_SEPARATE_FILES, WANTS_VISUAL, WANTS_CHART, directPlan, looksLikeChange, guessFile, parsePlan } from "./buildPlan";
+export { kindOfFile, artifactText, stub, stubHistory, scriptSurface, lostSurface, interfaceOf, fileMap, plannerPrompt, skeletonFile } from "./buildContext";
+export { SPEC_INSTRUCTIONS, specPrompt, cleanSpec, writerInstructions, writerPrompt, closeHtml, slideNumberOf, slideSpan, EDITOR_INSTRUCTIONS, LOCATOR_INSTRUCTIONS, editorPrompt, cleanFile, rewriteIsSound } from "./buildPrompts";
+export { LOOK_INSTRUCTIONS, lookPrompt, parseLook, seenProblems } from "./buildChecks";
 
 /**
  * Work on files without keeping the files in the conversation. The main session talks to the user; the code is written
@@ -40,472 +45,9 @@ import { escapeRe } from "./escape";
  * Nothing here is switched on by the user: a request that needs files goes through it, a chat does not.
  */
 
-export const MAX_PLAN_FILES = 6;
 /** Characters under which a file is simply rewritten for a change: shorter than the edit blocks that would describe it. */
 export const TINY_FILE = 1200;
 export const RETRY_NOTE = "None of your SEARCH blocks matched the file, so nothing changed. Copy the old lines character for character from the file shown above (no line numbers, no code fence, keep the indentation), keep each SEARCH short (2 to 6 lines), and send the edit blocks again.";
-
-export interface PlanFile { name: string; action: "new" | "edit"; job: string }
-export interface Plan {
-  mode: "build" | "answer";
-  /** One line shared by every session of the build: palette, mood, fonts, motion. Keeps the files looking like one site. */
-  design: string;
-  files: PlanFile[];
-  /** Files (and optionally landmarks of them) to show the main session to answer a question. */
-  read: { name: string; spots: string[] }[];
-}
-
-export const PLANNER_INSTRUCTIONS = [
-  "You plan the work of a coding assistant. You never write code. You get the user's request and the list of files that exist, and you decide what happens.",
-  "Reply with lines in exactly this form and nothing else:",
-  "Mode: answer   (the DEFAULT: a question, a calculation, a check (\"is this right?\", \"yes or no\"), an explanation, advice or a chat; no file changes)    or    Mode: build   (only when the user clearly asks to make, write or change a page, app, game, script or other file)",
-  "File: <file name> | new | <one sentence: what this file must contain or do>",
-  "File: <file name> | edit | <one sentence: what to change in it>",
-  "Design: <one line for a site or page: the mood, 3 or 4 colours, fonts, the kind of animation>   (only with Mode: build, for anything visual)",
-  "Read: <file name> (<landmark>, <landmark>)   (only with Mode: answer, to show you part of a file; the landmarks are optional)",
-  "Rules:",
-  "- Choose build only if the user asks for a file or a program. Maths, finance, homework, \"how\" and \"why\" questions, checking a formula or a result, and a chat are answer, even when they contain numbers or the word \"exercise\". When in doubt, answer.",
-  "- A chart, a graph, a diagram, a schema, a table or a calculator with inputs and results is answer, never build: the app draws it from a block in the reply.",
-  "- A game, a calculator, a small tool or any program with one job (snake, tetris, todo list, timer, quiz...) is ONE file: index.html with its style and its script inline. One session writes it with everything in view, so the pieces fit. Never split it into style.css and script.js.",
-  "- Only a site with several sections or pages (landing page, portfolio, blog) is several files: index.html (structure and content), style.css (all the styling), script.js (the behaviour). Leave script.js out when the page needs no behaviour.",
-  "- To change something that exists, use edit on only the files concerned: a colour change touches style.css only, a new button touches index.html and script.js.",
-  "- Never use new for a file that already exists. At most 6 files. Simple lowercase file names with their extension.",
-  "- A rich site is fine: ask for the whole thing (sections, animations, responsive layout) and describe it in the jobs.",
-  "Example of a question (\"Exercise 3: how much to invest at 4% to get 10000 in 6 years? we divide by 1.04^6, right?\"):",
-  "Mode: answer",
-  "Example of a request for a game (\"make me a snake game\"):",
-  "Mode: build",
-  "Design: dark background, neon green snake",
-  "File: index.html | new | the whole snake game in one file: a canvas and a score, dark styling, the game loop, arrow-key control, food, growth, collisions, game over and restart"
-].join("\n");
-
-const BUILD_WORDS = /\b(page|site|web ?site|html|css|game|app(?:lication)?|calculat|todo|quiz|timer|chrono|landing|portfolio|dashboard|script|program|code|build|make|write|create|generate)\b/i;
-/** Things a computer runs: a message about one of them may be a request for files. */
-const FILE_OBJECTS = /\b(html|css|javascript|js|typescript|python|script|scripts|program|code|app|apps|application|game|website|web ?site|site web|web ?page|page web|landing|portfolio|dashboard|calculat\w*|todo|to-do|quiz|timer|chrono\w*|function|class|component|api|bot|extension|cli|widget|interface|ui|bookmarklet|simulat\w*|animation)\b|(?<!\d\s?)\bpages?\b/i;
-/** Things a person reads: a message about one of them is a request for text, not for files, unless it also names code. */
-const DOC_OBJECTS = /\b(book|essay|story|poem|e-?mail|mail|letter|article|report|summary|speech|song|blog post|paragraph|text|novel|thesis|presentation|slides?|document|cv|resume)\b/i;
-/** Long documents, which are worth a file of their own; a poem, a mail or a story is just answered. */
-const LONG_DOCS = /\b(book|essay|report|thesis|novel|documents?|docs?|presentation|slides?|guide|manual|ebook|tutorial)\b/i;
-/** Word, Excel and PowerPoint files: a message that names one needs the rules for making them. */
-const OFFICE_WORDS = /\b(e[xc]{1,2}e{1,2}l{1,2}|spreadsheets?|docx|xlsx|pptx|powerpoint|word (?:document|file)|document word|workbook|formulas?)\b/i;
-const CODE_WORDS = /\b(html|css|javascript|js|typescript|python|script|scripts|program|code|app|application|game|website|web ?site|web ?page|page web|landing|calculat\w*|todo|to-do|quiz|timer|widget|interface)\b/i;
-/** Does a message with no file in the chat look like a request for files? Without a model: a planner call costs seconds for nothing on "write a book". */
-export const wantsFiles = (request: string) => FILE_OBJECTS.test(request) && (!DOC_OBJECTS.test(request) || CODE_WORDS.test(request));
-
-/**
- * Does this message need the rules about files, charts and pictures in the model's instructions? They weigh about 600 tokens, and a very
- * small model given them for "hi" loses the thread (it answered a request to write a book by inventing who it was). Only sent when
- * the message or the chat is about something they are for.
- */
-export const needsTools = (request: string, chatHasFiles: boolean) =>
-  chatHasFiles || wantsFiles(request) || WANTS_CHART.test(request) || WANTS_VISUAL.test(request) || LONG_DOCS.test(request) || OFFICE_WORDS.test(request) || /\b(draw|plot|trace|svg|diagram\w*|picture|image|photo|illustr\w*)\b/i.test(request);
-
-/** What the planner has written so far, as one line: its mode and the files it plans. For a reader who is waiting. */
-export function planPreview(reply: string): string {
-  const mode = /^\s*mode\s*:\s*(build|answer)/im.exec(reply)?.[1]?.toLowerCase();
-  const files = [...reply.matchAll(/^\s*(?:[-*•]|\d+[.)])?\s*file\s*:\s*([^|\n]+?)\s*\|\s*(new|edit|create|change|modify|update)?/gim)].map((m) => `${m[1].replace(/[`"'*]/g, "").trim()}${m[2] ? ` (${/new|create/i.test(m[2]) ? "new" : "change"})` : ""}`);
-  const design = /^\s*design\s*:\s*(.+)$/im.exec(reply)?.[1]?.trim();
-  if (mode === "answer") return "no file to write: answering in the chat";
-  if (!mode && !files.length) return "";
-  return `${files.length ? `${files.length} file${files.length === 1 ? "" : "s"}: ${files.join(", ")}` : "build"}${design ? ` · look: ${design.slice(0, 60)}` : ""}`;
-}
-
-const WEB_WORDS = /\b(page|site|web|html|css|landing|portfolio|dashboard|game|calculat|todo|quiz|timer|chrono|app)\b/i;
-const BEHAVIOUR_WORDS = /\b(game|calculat|todo|quiz|timer|chrono|anim|interactif|interactive|button|form|score|click|tri|sort|filter|app)\b/i;
-
-const SITE_WORDS = /\b(site|web ?site|landing|portfolio|blog|pages|multi-?page|sections?)\b/i;
-const GAME_OR_TOOL_WORDS = /\b(game|snake|tetris|pong|calculat\w*|todo|quiz|timer|chrono\w*|convert\w*|app(?:lication)?)\b/i;
-/** A game with a world (a platformer, an RPG) is a program too, whether or not the request says "game". */
-const GAME_OR_TOOL = { test: (r: string) => GAME_OR_TOOL_WORDS.test(r) || WORLD_WORDS.test(r) || ARCADE_WORDS.test(r) };
-
-/** One program with one job is one file: its style and script live in the page, so one session writes it with everything in view. */
-function collapseSmall(files: PlanFile[], design: string, request: string, existing: string[]): PlanFile[] {
-  if (existing.length || files.length < 2 || files.some((f) => f.action !== "new")) return files;
-  if (!files.every((f) => /\.(html?|css|m?js)$/i.test(f.name)) || !files.some((f) => /\.m?js$/i.test(f.name)) || !files.some((f) => /\.html?$/i.test(f.name))) return files;
-  if (!GAME_OR_TOOL.test(request) || SITE_WORDS.test(request) || WANTS_SEPARATE_FILES.test(request)) return files;
-  const page = files.find((f) => /\.html?$/i.test(f.name))!;
-  return [{ name: page.name, action: "new", job: files.map((f) => f.job).join("; ").slice(0, 400) }];
-}
-
-/** The user named the files or the three technologies ("html css and js", "separate files"): that is what they get, not one page. */
-export const WANTS_SEPARATE_FILES = /\bhtml\b[\s,+&/-]*(?:and|&|\+)?[\s,]*\bcss\b[\s,+&/-]*(?:and|&|\+)?[\s,]*\b(?:js|javascript)\b|\b(?:separate|several|multiple|different) files?\b/i;
-
-/** Something to look at or play with rather than to read: an interactive page, a diagram, a chart, a simulation. */
-export const WANTS_VISUAL = /\b(interactive|simulat(?:or|ion)s?|animated|animations?)\b/i;
-/** A chart or a diagram of numbers: drawn in the chat from a few lines of JSON, no page to build. */
-export const WANTS_CHART = /\b(diagram(?:me)?s?|charts?|graphs?|visuali[sz]ations?)\b/i;
-const ASKS_TO_SHOW = /^\s*(explain|show|illustrate|visuali[sz]e|visualise|make|create|draw)/i;
-
-const QUESTION = /^\s*(?:how|why|what|who|can you explain|could you explain|explain|is |are |does |do )\b|\?\s*$/i;
-
-/**
- * A plain request for one small program ("make a snake game") needs no planner: the answer is already known, one page
- * written by one session. Skipping the planner saves a whole model call and takes away its chance to misjudge the request.
- * Anything that could be a question, a site, or a change to files that exist still goes to the planner.
- */
-/** A short request to take the work up again. */
-const RESUME_WORDS = /^(?:ok(?:ay)?[,. ]*|please[,. ]*)?(?:continue|go on|resume|keep going|carry on|finish(?: it)?|reprends?)\b/i;
-
-export function directPlan(request: string, existing: string[]): Plan | null {
-  const r = request.trim();
-  // a detailed description of one game is the request this exists for: the cap only keeps a long brief for several things (a site, a report) out of it
-  if (existing.length || r.length < 8 || r.length > 4000) return null;
-  // "explain compound interest with an interactive diagram" is a page to build, although it starts like a question
-  if (WANTS_VISUAL.test(r) && !WANTS_CHART.test(r) && ASKS_TO_SHOW.test(r) && !/\?\s*$/.test(r) && !SITE_WORDS.test(r) && !WANTS_SEPARATE_FILES.test(r)) {
-    return { mode: "build", design: "", files: [{ name: "index.html", action: "new", job: "the whole program in this one file: page, styling and working behaviour" }], read: [] };
-  }
-  if (QUESTION.test(r) || SITE_WORDS.test(r) || WANTS_SEPARATE_FILES.test(r) || !(BUILD_WORDS.test(r) || WORLD_WORDS.test(r) || ARCADE_WORDS.test(r)) || !GAME_OR_TOOL.test(r)) return null;
-  // a game is named after itself; the page of a tested starting point (snake, tic-tac-toe...) keeps the usual name
-  const named = (GAME_WORDS.test(r) || ARCADE_WORDS.test(r)) && !skeletonFor(r) ? gameFileName(r) : "index.html";
-  return { mode: "build", design: "", files: [{ name: named, action: "new", job: "the whole program in this one file: page, styling and working behaviour" }], read: [] };
-}
-
-const CHANGE_WORDS = /\b(make|add|change|fix|remove|delete|replace|rename|update|increase|decrease|speed|slow|set|turn|put|move|show|hide|use|enable|disable|give|let|allow|include|implement|create|spawn|insert|apply|chang\w*|cache|active\w*)\b/i;
-
-const BUG_WORDS = /\b(doesn['’]?t|does not|don['’]?t|do not|isn['’]?t|is not|won['’]?t|can['’]?t|cannot|not working|broken|bugg?y?|crash\w*|errors?|fail\w*|stuck|freez\w*|frozen|blank|empty|glitch\w*|wrong|nothing (?:happens|works|moves|shows|appears)|no (?:button|sound|score|game|movement)|invisible)\b/i;
-
-
-/** A message that asks for the files to change: an order, or a report that something does not work. Not a question. */
-const POINTED_PARTS = /^\s*\[The user pointed at these parts of "/;
-export const looksLikeChange = (request: string) => POINTED_PARTS.test(request) || (!QUESTION.test(request) && (CHANGE_WORDS.test(request) || BUG_WORDS.test(request)));
-
-/** The file a change is most likely about when the plan did not say: the script for behaviour, the stylesheet for looks, else the page. */
-export function guessFile(names: string[], request: string): string | undefined {
-  const by = (re: RegExp) => names.find((n) => re.test(n));
-  const looks = /\b(colou?r|font|style|size|background|margin|padding|border|theme|dark|animation|bigger|smaller)\b/i.test(request);
-  if (looks && by(/\.css$/i)) return by(/\.css$/i);
-  return by(/\.m?js$/i) ?? by(/\.html?$/i) ?? names[0];
-}
-
-const FILE_NAME = /^[\w][\w .-]{0,38}\.[a-z0-9]{1,5}$/i;
-/** Office files: zips, never written as raw text by a file writer. */
-const OFFICE_FILE = /\.(pptx|docx|xlsx)$/i;
-const cleanName = (s: string) => s.trim().replace(/^[`"'*]+|[`"'*]+$/g, "").replace(/^\.?\/+/, "").split("/").pop() ?? "";
-
-/** The planner's reply as a plan. Lenient: a reply that is not in the format at all gets a sensible default from the request. */
-export function parsePlan(reply: string, existing: string[], request = ""): Plan {
-  const have = new Map(existing.map((n) => [n.toLowerCase(), n]));
-  const files: PlanFile[] = [];
-  const read: Plan["read"] = [];
-  let mode: Plan["mode"] | null = null;
-  let design = "";
-  for (const raw of reply.split("\n")) {
-    const line = raw.replace(/^\s*(?:[-*•>]|\d+[.)])\s*/, "");
-    const m = /^mode\s*:\s*(build|answer)/i.exec(line);
-    if (m) { mode = m[1].toLowerCase() as Plan["mode"]; continue; }
-    const d = /^design\s*:\s*(.+)$/i.exec(line);
-    if (d) { design = d[1].trim().slice(0, 300); continue; }
-    const f = /^file\s*:\s*([^|]+?)\s*\|\s*(new|edit|create|change|modify|update)\s*\|?\s*(.*)$/i.exec(line);
-    if (f) {
-      const name = cleanName(f[1]);
-      if (!FILE_NAME.test(name) || files.some((x) => x.name.toLowerCase() === name.toLowerCase())) continue;
-      const exists = have.get(name.toLowerCase());
-      files.push({ name: exists ?? name, action: exists ? "edit" : "new", job: f[3].trim().slice(0, 240) || "as asked" });
-      continue;
-    }
-    const r = /^read\s*:\s*([^(]+?)\s*(?:\(([^)]*)\))?\s*$/i.exec(line);
-    if (r) {
-      const name = have.get(cleanName(r[1]).toLowerCase());
-      if (name && !read.some((x) => x.name === name)) read.push({ name, spots: (r[2] ?? "").split(/[,;]/).map((x) => x.trim()).filter(Boolean) });
-    }
-  }
-  // an explicit "Mode: answer" wins over stray File lines: a question never turns into files
-  if (files.length && mode !== "answer") return { mode: "build", design, files: collapseSmall(files, design, request, existing).slice(0, MAX_PLAN_FILES), read: [] };
-  if (mode === "answer" || (mode === null && existing.length)) return { mode: "answer", design: "", files: [], read: read.slice(0, 3) };
-  if (!existing.length && BUILD_WORDS.test(request)) {
-    // no plan came back: a web request still gets the usual three files
-    if (WEB_WORDS.test(request)) {
-      const one = GAME_OR_TOOL.test(request) && !SITE_WORDS.test(request) && !WANTS_SEPARATE_FILES.test(request);
-      const base: PlanFile[] = one ? [{ name: "index.html", action: "new", job: "everything the user asked for, in this one file: page, styling and working behaviour" }]
-        : [{ name: "index.html", action: "new", job: "the page the user asked for" }, { name: "style.css", action: "new", job: "all the styling" }];
-      if (!one && (BEHAVIOUR_WORDS.test(request) || WANTS_SEPARATE_FILES.test(request))) base.push({ name: "script.js", action: "new", job: "the behaviour the user asked for" });
-      return { mode: "build", design: "", files: base, read: [] };
-    }
-    // no usable plan for a request the words say is a program: one file with everything in it, so the request
-    // still goes through the construction engine instead of being answered in the chat
-    return { mode: "build", design: "", files: [{ name: "index.html", action: "new", job: "everything the user asked for, in this one file: page, styling and working behaviour" }], read: [] };
-  }
-  return { mode: "answer", design: "", files: [], read: [] };
-}
-
-// ------------------------------------------------------------------ what sessions get to see
-
-export function kindOfFile(name: string): { kind: ArtifactKind; language: string } {
-  const ext = (name.split(".").pop() ?? "").toLowerCase();
-  if (ext === "html" || ext === "htm") return { kind: "html", language: "html" };
-  if (ext === "svg") return { kind: "svg", language: "svg" };
-  if (ext === "md") return { kind: "markdown", language: "markdown" };
-  const lang: Record<string, string> = { js: "javascript", mjs: "javascript", ts: "typescript", py: "python", css: "css", json: "json", sh: "bash", ps1: "powershell", rs: "rust", cs: "csharp", cpp: "c++", yml: "yaml", yaml: "yaml", sql: "sql", txt: "text" };
-  return { kind: "code", language: lang[ext] ?? (ext || "text") };
-}
-
-export const artifactText = (f: FileLike) =>
-  `<artifact type="${f.kind}"${f.kind === "code" ? ` language="${f.language}"` : ""} title="${f.title.replace(/"/g, "'")}">\n${f.content.replace(/\s+$/, "")}\n</artifact>`;
-
-/** A file as one line: what it is and what is in it. This is all the main session keeps of a file. */
-export function stub(f: FileLike): string {
-  const spots = outline(f.content).slice(0, 8).map((s) => s.name).join(", ");
-  return `[file "${f.title}" — ${f.kind === "code" ? f.language : f.kind}, ${f.content.split("\n").length} lines${spots ? `; contains ${spots}` : ""}]`;
-}
-
-/** The conversation with every file reduced to its stub: the main session keeps talking without carrying the code. */
-export function stubHistory(messages: ChatMessage[]): ChatMessage[] {
-  return messages.map((m) => {
-    if (m.role !== "assistant" || typeof m.content !== "string") return m;
-    const text = parseSegments(stripSubagents(m.content)).map((s) => (s.t === "text" ? s.v : ` ${stub(s)} `)).join("");
-    return { ...m, content: stripEdits(text) || "(done)" };
-  });
-}
-
-const textOf = (m?: ChatMessage) => (!m ? "" : typeof m.content === "string" ? m.content : m.content.map((p) => (p.type === "text" ? p.text : "")).join(""));
-
-const uniq = (xs: string[], max = 60) => [...new Set(xs)].slice(0, max);
-const short = (s: string, n = 48) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
-
-/**
- * What a script offers and expects, read from its text without asking a model: the functions with their parameters, the
- * variables that hold its state, the elements it looks for in the page, the events it listens to. This is the contract the
- * other files (and the next part of the same file) must keep, and the part of a file worth keeping when there is no room for all of it.
- */
-export function scriptSurface(code: string): string[] {
-  const fns: string[] = [];
-  const state: string[] = [];
-  for (const line of code.split("\n")) {
-    if (line.length > 400) continue;
-    let m = /^\s{0,2}(?:export\s+)?(?:async\s+)?function\*?\s+([\w$]+)\s*\(([^)]*)\)/.exec(line);
-    if (m) { fns.push(`${m[1]}(${short(m[2].replace(/\s+/g, " ").trim(), 40)})`); continue; }
-    m = /^\s{0,2}(?:const|let|var)\s+([\w$]+)\s*=\s*(?:async\s*)?(?:function\s*\(([^)]*)\)|\(([^)]*)\)\s*=>|([\w$]+)\s*=>)/.exec(line);
-    if (m) { fns.push(`${m[1]}(${short((m[2] ?? m[3] ?? m[4] ?? "").replace(/\s+/g, " ").trim(), 40)})`); continue; }
-    m = /^\s{0,2}class\s+([\w$]+)/.exec(line);
-    if (m) { fns.push(`class ${m[1]}`); continue; }
-    m = /^(?:const|let|var)\s+(.*)$/.exec(line);
-    if (m) state.push(...[...m[1].matchAll(/(?:^|,)\s*([\w$]+)\s*(?==(?!=)|;|,|$)/g)].map((x) => x[1]));
-  }
-  const ids = [...code.matchAll(/getElementById\(\s*["']([^"']+)["']\s*\)/g)].map((m) => `#${m[1]}`).concat([...code.matchAll(/querySelector(?:All)?\(\s*["']([#.][\w-]+)["']\s*\)/g)].map((m) => m[1]));
-  const events = [...code.matchAll(/addEventListener\(\s*["'](\w+)["']/g)].map((m) => m[1]);
-  return [
-    fns.length ? `defines: ${uniq(fns).join(", ")}` : "",
-    state.length ? `state: ${uniq(state, 30).join(", ")}` : "",
-    ids.length ? `looks for: ${uniq(ids, 30).join(" ")}` : "",
-    events.length ? `listens to: ${uniq(events, 12).join(", ")}` : ""
-  ].filter(Boolean);
-}
-
-/** The script of a file: the file itself, or the scripts a page holds. */
-const scriptOf = (f: { kind: string; language: string; content: string }) => (f.kind === "html" ? inlineScripts(f.content).map((s) => s.code).join("\n") : f.content);
-
-/**
- * What a script had that works and a change took away: functions, events it listened to, the keys it handled. A small model that
- * is asked for one change often rewrites the controls on the way ("the arrow keys do not turn any more") and nothing throws,
- * so this is what tells. Anything the request itself names is allowed to go.
- */
-export function lostSurface(before: FileLike, after: FileLike, request: string): { names: string[]; lines: number[] } {
-  const a = scriptOf(before), b = scriptOf(after);
-  if (!a.trim()) return { names: [], lines: [] };
-  const sets = (code: string) => {
-    const fns = new Set([...(scriptSurface(code).find((l) => l.startsWith("defines: "))?.slice(9).split(/,\s*(?![^()]*\))/) ?? [])].map((x) => x.replace(/\(.*$/, "").replace(/^class /, "")).filter(Boolean));
-    const events = new Set([...code.matchAll(/addEventListener\(\s*["'](\w+)["']/g)].map((m) => `the "${m[1]}" listener`));
-    const keys = new Set([...code.matchAll(/\b(Arrow(?:Up|Down|Left|Right)|Enter|Escape|Backspace)\b/g)].map((m) => `the ${m[1]} key`));
-    return [...fns, ...events, ...keys];
-  };
-  const have = new Set(sets(b));
-  const asked = request.toLowerCase();
-  const names = sets(a).filter((n) => !have.has(n) && !asked.includes(n.replace(/^the "?|"? (?:listener|key)$/g, "").toLowerCase()));
-  const lines: number[] = [];
-  a.split("\n").forEach((l, i) => { if (names.some((n) => { const w = n.replace(/^the "?|"? (?:listener|key)$/g, ""); return l.includes(n.startsWith("the ") ? (n.endsWith("listener") ? `"${w}"` : w) : `${w}(`) || l.includes(`function ${w}`); })) lines.push(i + 1); });
-  return { names: [...new Set(names)].slice(0, 8), lines };
-}
-
-/** What the files share, as the other files must know it: ids and classes of a page, selectors of a stylesheet, functions of a script. */
-export function interfaceOf(f: FileLike): string {
-  if (f.kind === "html") {
-    const ids = uniq([...f.content.matchAll(/\bid\s*=\s*["']([\w-]+)["']/gi)].map((m) => `#${m[1]}`));
-    const classes = uniq([...f.content.matchAll(/\bclass\s*=\s*["']([^"']+)["']/gi)].flatMap((m) => m[1].split(/\s+/).filter(Boolean).map((c) => `.${c}`)));
-    const tags = uniq([...f.content.matchAll(/<(canvas|button|input|form|select|textarea|table|ul|ol|nav|header|footer|main|section|article|img|video|audio|svg)\b/gi)].map((m) => m[1].toLowerCase()), 20);
-    const links = linkedFiles(f.content);
-    const inline = inlineScripts(f.content).flatMap((s) => scriptSurface(s.code)).map((l) => `page script ${l}`);
-    const calls = uniq([...f.content.matchAll(/\bon\w+\s*=\s*["']\s*([\w$]+)\s*\(/g)].map((m) => m[1]), 20);
-    return [`ids: ${ids.join(" ") || "none"}`, `classes: ${classes.join(" ") || "none"}`, tags.length ? `elements: ${tags.join(", ")}` : "", links.length ? `links: ${links.join(", ")}` : "", calls.length ? `the page calls: ${calls.join(", ")}` : "", ...inline].filter(Boolean).join("\n");
-  }
-  if (f.language === "css") {
-    const sel = uniq([...f.content.matchAll(/(^|\})\s*([^{}@][^{}]*)\{/g)].flatMap((m) => m[2].split(",").map((s) => s.trim())).filter((s) => s && s.length < 60));
-    const vars = uniq([...f.content.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]), 20);
-    return `selectors: ${sel.join(" | ") || "none"}${vars.length ? `\nvariables: ${vars.join(" ")}` : ""}`;
-  }
-  if (/^(javascript|js|typescript|ts)$/i.test(f.language)) return scriptSurface(f.content).join("\n") || "defines: nothing named";
-  const spots = outline(f.content).slice(0, 40).map((s) => s.name);
-  return `defines: ${spots.join(", ") || "nothing named"}`;
-}
-
-/** A file for another session: whole when it is small, otherwise its map and what it shares. */
-function shown(f: FileLike, room: number): string {
-  if (f.content.length <= room) return artifactText(f);
-  return `${outlineText(f.title, f.content)}\n${interfaceOf(f)}\n[the file is long, so only its map is shown]`;
-}
-
-export function fileMap(files: FileLike[]): string {
-  if (!files.length) return "(no file exists yet)";
-  return files.slice(0, 12).map((f) => `- ${f.title} (${f.kind === "code" ? f.language : f.kind}, ${f.content.split("\n").length} lines) ${interfaceOf(f).split("\n")[0].slice(0, 160)}`).join("\n");
-}
-
-const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n)}…` : s);
-
-/** The planner's question: recent talk without code, the files that exist, the request. */
-export function plannerPrompt(history: ChatMessage[], files: FileLike[]): string {
-  const talk = stubHistory(history).filter((m) => m.role !== "system");
-  const request = textOf(talk.at(-1));
-  const before = talk.slice(0, -1).slice(-6).map((m) => `${m.role === "user" ? "User" : "Assistant"}: ${clip(textOf(m).replace(/\s+/g, " "), 500)}`).join("\n");
-  return `${before ? `Conversation so far (code left out):\n${before}\n\n` : ""}Files that exist:\n${fileMap(files)}\n\nThe user's new request:\n${clip(request, 2500)}\n\nPlan it.`;
-}
-
-const rank = (name: string) => (/\.html?$/i.test(name) ? 0 : /\.css$/i.test(name) ? 1 : /\.m?js$/i.test(name) ? 2 : 3);
-
-/** The part of a starting point that belongs to one file, when the program is planned as page, stylesheet and script. */
-export function skeletonFile(s: Skeleton, file: PlanFile, plan: PlanFile[]): Skeleton | null {
-  if (!plan.every((f) => /\.(html?|css|m?js)$/i.test(f.name))) return null;
-  const css = plan.find((f) => /\.css$/i.test(f.name));
-  const js = plan.find((f) => /\.m?js$/i.test(f.name));
-  const style = /<style>([\s\S]*?)<\/style>/.exec(s.html)?.[1];
-  const script = /<script>([\s\S]*?)<\/script>/.exec(s.html)?.[1];
-  const dedent = (t: string) => t.replace(/^\n+/, "").replace(/\s+$/, "").split("\n").map((l) => l.replace(/^ {2}/, "")).join("\n") + "\n";
-  const k = kindOfFile(file.name);
-  if (k.kind === "html") {
-    let h = s.html;
-    if (css && style) h = h.replace(/<style>[\s\S]*?<\/style>/, `<link rel="stylesheet" href="${css.name}">`);
-    if (js && script) h = h.replace(/<script>[\s\S]*?<\/script>/, `<script src="${js.name}"></script>`);
-    return { ...s, html: h };
-  }
-  if (k.language === "css") return style && css ? { ...s, html: dedent(style) } : null;
-  if (k.language === "javascript") return script && js ? { ...s, html: dedent(script) } : null;
-  return null;
-}
-
-/** A document can hold the app's drawn blocks: a session that changes one is told so (and how they are written). */
-const docNote = (name: string) => (kindOfFile(name).kind === "markdown" ? `\nThe document may hold drawn blocks (chart, mermaid, kpi, quiz, cards, checklist, sheet, tables, formulas); keep the ones that are there, and add one where a figure says it better than words.\n${VISUAL_OVERVIEW}\n${BLOCK_INSTRUCTIONS}` : "");
-
-const RULES = "Everything is inline or in the project's own files: no network, no CDN, no external images or fonts (draw with canvas, SVG or CSS). No eval.";
-
-export const SPEC_INSTRUCTIONS = [
-  "You write the rules of a small program before anyone codes it. You never write code.",
-  "Reply with 5 to 8 short lines, one rule each, with concrete values: the screen or board and its size, the controls, how things move or change and how fast, what happens on a win, a loss or a collision, how the score or result is shown, how to start again.",
-  "Only rules the user's request needs. No title, no introduction, no code."
-].join("\n");
-
-export const specPrompt = (request: string, file: PlanFile) => `The user asked:\n${clip(request.trim(), 1500)}\n\nThe program will be one file, ${file.name}: ${file.job}\n\nWrite its rules now.`;
-
-/** The rules as lines, cleaned of bullets and numbering, or "" when the reply holds none. */
-export function cleanSpec(reply: string): string {
-  const lines = reply.replace(/<think>[\s\S]*?<\/think>/g, "").split("\n").map((l) => l.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, "").trim()).filter((l) => l.length > 6 && !/^```/.test(l));
-  return lines.slice(0, 8).map((l) => `- ${l.slice(0, 220)}`).join("\n");
-}
-
-export function writerInstructions(file: PlanFile, plan: PlanFile[], extra: { skeleton?: boolean; spec?: boolean; engine?: boolean } = {}): string {
-  const hasCss = plan.some((f) => /\.css$/i.test(f.name));
-  const hasJs = plan.some((f) => /\.m?js$/i.test(f.name));
-  const kind = kindOfFile(file.name);
-  const per = kind.kind === "html"
-    ? [hasCss ? `Link the stylesheet with <link rel="stylesheet" href="${plan.find((f) => /\.css$/i.test(f.name))!.name}"> in the head and write no <style> block.` : "Put the styling in a <style> block in the head.",
-      hasJs ? `Load the script with <script src="${plan.find((f) => /\.m?js$/i.test(f.name))!.name}"></script> just before </body> and write no inline <script>.` : "Put the behaviour in a <script> block just before </body>.",
-      hasJs ? "Give every element the style or the script needs an id or a class. Structure and content only."
-        : "This one file is the whole program: it must work as soon as it is opened. Write all of it, complete: no placeholder, no TODO, no \"add the rest here\". For a game that means the loop (requestAnimationFrame or setInterval), keyboard input, movement, collisions, score, game over and a way to restart, all wired to the elements you wrote."].join(" ")
-    : kind.language === "css" ? "Style the ids and classes listed under the page's interface, nothing else; do not invent markup. Make it look good: spacing, colours, readable type."
-      : kind.language === "javascript" ? "This is a plain script, not a module: never write import or export. The script runs after the page is loaded: use only the ids and classes listed under the page's interface, and never assume an element exists that is not listed. Do not wait for DOMContentLoaded."
-        : kind.kind === "markdown" ? `It is a document: write it finished and well organised (headings, short paragraphs, lists). Where a figure, a diagram, a table, a quiz or a formula says it better than words, put a drawn block right there in the text instead of describing it, and never draw one with HTML or SVG.\n${VISUAL_OVERVIEW}\n${BLOCK_INSTRUCTIONS}`
-        : "";
-  const lead = extra.skeleton ? "You are given a working program that was tested. Start from it: keep everything that works exactly as it is and change only what the user's request asks for. " : extra.spec ? "Follow the rules you are given to the letter. " : "";
-  const engine = extra.engine ? "The page uses a small game engine that is loaded for you: `Game.run({...})` plays the things and rules it is given (loop, keys, mouse, movement, collisions, score, lives and restart are done). Write the game the user asked for in the form of the examples you are given: a Game.run call with its things and its rules, with the things, numbers and rules that game needs. The examples are other games, only there to show the form. Write no loop, no key handling and no collision code, and do not write the engine. Speeds are in pixels per second.\n" + ENGINE_DOC + "\n" : "";
-  return `You write exactly one file: ${file.name}. ${lead}${engine}Reply with the complete raw content of that file and nothing else: no explanation, no code fence, no <artifact> tag. ${per} ${RULES}`;
-}
-
-export function writerPrompt(request: string, plan: PlanFile[], file: PlanFile, done: FileLike[], room: number, design = "", extra: { spec?: string; skeleton?: Skeleton; example?: string } = {}): string {
-  const others = plan.filter((f) => f.name !== file.name).map((f) => `- ${f.name}: ${f.job}`).join("\n");
-  const context = done.length ? `\nWhat is already written:\n${done.map((f) => shown(f, room)).join("\n\n")}\n` : "";
-  const rules = extra.spec ? `\nThe rules the program must follow (decided before coding):\n${extra.spec}\n` : "";
-  const example = extra.example ? `\nHow a game is written with the engine, shown with other games (use only their form: the user's game is its own, with its own things, rules and look):\n${extra.example}\n` : "";
-  const start = extra.skeleton ? `\nA working ${extra.skeleton.name} program, tested${file.name ? ` (this is its ${file.name}` : " ("}; adapt it to the request and send the complete adapted file):\n${extra.skeleton.html.replace(/\s+$/, "")}\n` : "";
-  return `The user asked:\n${clip(request.trim(), 2500)}\n${design ? `\nDesign shared by every file: ${design}\n` : ""}\nThe project:\n- ${file.name} (yours): ${file.job}\n${others}\n${context}${rules}${example}${start}\n${extra.skeleton ? `Send the complete ${file.name}, adapted, now.` : `Write ${file.name} now.`}`;
-}
-
-/** A page that was cut off before its end still has to be a page. */
-export function closeHtml(html: string): string {
-  let out = html.replace(/\s+$/, "");
-  if (!/<\/body\s*>/i.test(out)) out += "\n</body>";
-  if (!/<\/html\s*>/i.test(out)) out += "\n</html>";
-  return `${out}\n`;
-}
-
-/** The number of the slide a request is about ("on slide 3", "slide 2", "the 4th slide"); null when it names none. */
-export function slideNumberOf(text: string): number | null {
-  const m = /\b(?:slide|page)\s*(?:no\.?\s*)?#?(\d{1,2})\b/i.exec(text) ?? /\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:slide)\b/i.exec(text);
-  const n = m ? Number(m[1]) : 0;
-  return n >= 1 ? n : null;
-}
-
-/** The text of slide `n` of a deck (the parts between lines of ---, the Theme line before the first slide not counted), with what comes before and after it, so that `before + text + after` is the deck. */
-export function slideSpan(content: string, n: number): { before: string; text: string; after: string } | null {
-  const spans: [number, number][] = [];
-  let at = 0;
-  for (const m of content.matchAll(/^[ \t]*---+[ \t]*$/gm)) { spans.push([at, m.index!]); at = m.index! + m[0].length; }
-  spans.push([at, content.length]);
-  const slides = spans.filter(([a, b]) => { const t = content.slice(a, b); return t.trim() && !(/^\s*Theme:/i.test(t) && !/^#/m.test(t)); });
-  const pick = slides[n - 1];
-  return pick ? { before: content.slice(0, pick[0]), text: content.slice(pick[0], pick[1]), after: content.slice(pick[1]) } : null;
-}
-
-export const EDITOR_INSTRUCTIONS = [
-  "You change one file. You get the job and the part of the file that matters. Change only that, and keep everything else as it is.",
-  "Reply with edit blocks and nothing else, with lines copied exactly from the file shown:",
-  '<edit file="exact file name">',
-  "<<<<<<< SEARCH",
-  "the old lines",
-  "=======",
-  "the new lines",
-  ">>>>>>> REPLACE",
-  "</edit>",
-  "Several blocks are fine; keep each SEARCH short (2 to 6 lines) but unique. To add something, SEARCH for a neighbouring line and REPLACE with that line plus the new ones.",
-  RULES
-].join("\n");
-
-export const LOCATOR_INSTRUCTIONS = [
-  "You only see a map of a file (its landmarks and the line each starts on), not its code. Say where a change goes.",
-  "Reply with exactly one line: Where: <1 to 4 landmark names or line ranges from the map, separated by commas>"
-].join("\n");
-
-export function editorPrompt(request: string, file: FileLike, job: string, pieces: string, contract: string): string {
-  return `The user asked:\n${clip(request.trim(), 1500)}\n\nChange to make in ${file.title}: ${job}\n${contract ? `\nThe other files of the project share this (keep it consistent):\n${contract}\n` : ""}\nThe part of the file that matters:\n${pieces}\n\nMake it with edit blocks. The old lines must be copied exactly from the part above; touch nothing else.`;
-}
-
-// ------------------------------------------------------------------ cleaning what a writer sends
-
-/**
- * The file out of a writer's reply so far. Writers are told to send the raw file but often add a code fence or an
- * <artifact> tag. While streaming, a trailing piece that might be the start of a closing marker is held back.
- */
-export function cleanFile(raw: string, final: boolean): string {
-  let t = raw.replace(/^\s*\n/, "");
-  const open = /^\s*<artifact\b[^>]*>\s*\n?/i.exec(t);
-  if (open) t = t.slice(open[0].length);
-  const fence = /^\s*```[\w+#.-]*[ \t]*\n?/.exec(t);
-  if (fence) t = t.slice(fence[0].length);
-  const closeAt = t.search(/\n?\s*(?:<\/artifact>|```)\s*(?:\n|$)/);
-  if (closeAt >= 0 && (final || /(?:<\/artifact>|```)/.test(t))) t = t.slice(0, closeAt);
-  else if (!final) {
-    for (const marker of ["</artifact>", "```"]) {
-      for (let k = Math.min(marker.length - 1, t.length); k > 0; k--) {
-        if (marker.startsWith(t.slice(-k)) && /(^|\n)\s*$/.test(t.slice(0, -k))) { t = t.slice(0, -k); break; }
-      }
-    }
-  }
-  return final ? t.replace(/\s+$/, "") + "\n" : t;
-}
-
-/** A rewrite is kept only when it changed the file, did not cut it short and did not leave an elision in place of code. */
-export function rewriteIsSound(before: string, after: string): boolean {
-  if (!after.trim() || after.trim() === before.trim()) return false;
-  if (after.length < before.length * 0.6) return false;
-  const elision = /(?:rest|remainder|remaining) of (?:the )?(?:code|file|script|styles?)|\.\.\.\s*(?:existing|unchanged|same|previous)|(?:existing|unchanged) code (?:here|remains)/i;
-  return !(elision.test(after) && !elision.test(before));
-}
 
 // ------------------------------------------------------------------ the run
 
@@ -567,39 +109,6 @@ export const AGENTS: Record<string, { name: string; model: boolean }> = {
   plan: { name: "Planner", model: true }, spec: { name: "Planner", model: true }, edit: { name: "Editor", model: true }, write: { name: "Writer", model: true },
   fix: { name: "Fixer", model: true }, explain: { name: "Narrator", model: true }, baseline: { name: "Tester", model: false }, look: { name: "Viewer", model: false }, run: { name: "Tester", model: false }
 };
-
-export const LOOK_INSTRUCTIONS = "You look at a screenshot of a program that was just made and say whether it shows what the user asked for, working, with nothing broken: empty areas where something should be shown, text cut off or unreadable, things on top of each other, a game board with no pieces, a page that looks unfinished. Reply with exactly one line: OK, or PROBLEM: followed by one short sentence saying what is wrong or missing. Judge only what is visible. Never say OK for a board, list or canvas that is empty when the request needs it to show something.";
-export const lookPrompt = (request: string) => `The user asked:\n${clip(request.trim(), 900)}\n\nThis is the program as it looks now. Is anything wrong or missing?`;
-/** The problem a viewer names, or null when it says OK, says nothing or says something that is not a verdict. */
-export function parseLook(reply: string): string | null {
-  const m = /PROBLEM\s*:\s*(.+)/i.exec(reply.replace(/<think>[\s\S]*?<\/think>/g, " "));
-  return m ? m[1].trim().split("\n")[0].slice(0, 240) : null;
-}
-
-const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
-
-/**
- * What the test run saw on the page as written: what the sandbox reported, the scenes that do not hold, and the
- * empty placeholders (stubs) the page still carries for units the plan named — never written work, by the same
- * exact comparison `unitsFromPage` uses on resume. The regressions of a change are the caller's to add on top.
- */
-export function seenProblems(
-  report: { errors?: string[]; notes?: string[]; wired?: number; scenarios?: { text: string; ok: boolean; detail: string }[] },
-  page: string,
-  markUnits: Unit[] | null,
-  skipped: string[],
-  interactive: boolean
-): string[] {
-  const scenes = report.scenarios ?? [];
-  const holdBack = new Set(skipped); // the units the person sent out of the build with "skip": left as stubs on purpose
-  const stubs = markUnits ? stubUnits(page, markUnits).filter((n) => !holdBack.has(n)) : [];
-  return [
-    ...(report.errors ?? []),
-    ...scenes.filter((s) => !s.ok).map((s) => `Scenario: ${s.text} — ${s.detail}`),
-    ...(interactive ? (report.notes ?? []).map((n) => `Observed: ${n}`) : []),
-    ...stubs.map((n) => `Unfinished: ${n} is still an empty placeholder (a stub): nothing was written for it`)
-  ];
-}
 
 /** The build's gates for settle(): the rules that steps alone cannot see. Each one,
  * not passed, holds the build at unresolved — the files may exist, but the work did not prove itself. */

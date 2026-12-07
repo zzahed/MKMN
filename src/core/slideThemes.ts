@@ -1,0 +1,32 @@
+import { type BgKind } from "./look";
+
+/** The built-in deck themes. */
+
+export interface Theme {
+  id: string; name: string; hint: string;
+  bg: string; text: string; title: string; muted: string; accent: string; accents: string[]; panel: string;
+  titleFont: string; bodyFont: string; dark: boolean; deco: "bar" | "top" | "band" | "none";
+  /** The look of the cover, section and closing slides: a deep full page, a page split in two, a light page, or a light page in a frame. */
+  cover: "deep" | "split" | "light" | "frame";
+  /** The soft shapes behind the slides. */
+  pattern: "circles" | "grid" | "none";
+  /** A procedural background drawn from a kind and a seed (see look.ts); bg2 ends a gradient; power (0 to 1) is how strong it is on content slides. */
+  bgkind?: BgKind; bgseed?: number; bg2?: string; bgpower?: number;
+}
+export const THEMES: Theme[] = [
+  { id: "clean", name: "Clean", hint: "white, blue accents: business, reports, neutral subjects", bg: "FFFFFF", text: "262626", title: "1F3864", muted: "7F7F7F", accent: "2F5597", accents: ["2F5597", "ED7D31", "70AD47", "FFC000"], panel: "EEF2F9", titleFont: "Trebuchet MS", bodyFont: "Calibri", dark: false, deco: "bar", cover: "light", pattern: "circles" },
+  { id: "midnight", name: "Midnight", hint: "dark navy with cyan: technology, science, modern talks", bg: "0F172A", text: "E2E8F0", title: "FFFFFF", muted: "94A3B8", accent: "22D3EE", accents: ["22D3EE", "A78BFA", "34D399", "FBBF24"], panel: "1E293B", titleFont: "Bahnschrift", bodyFont: "Segoe UI", dark: true, deco: "top", cover: "deep", pattern: "circles" },
+  { id: "sunrise", name: "Sunrise", hint: "warm cream with orange: lifestyle, food, travel, culture, friendly topics", bg: "FFF8F0", text: "3B2F2F", title: "9A3412", muted: "A8967F", accent: "EA580C", accents: ["EA580C", "0F766E", "CA8A04", "BE123C"], panel: "FDEBD8", titleFont: "Georgia", bodyFont: "Calibri", dark: false, deco: "bar", cover: "deep", pattern: "circles" },
+  { id: "forest", name: "Forest", hint: "deep green and white: nature, environment, health, education", bg: "F6FAF6", text: "1F2D24", title: "14532D", muted: "6B8574", accent: "16A34A", accents: ["16A34A", "CA8A04", "0EA5E9", "DC2626"], panel: "E2F0E5", titleFont: "Palatino Linotype", bodyFont: "Calibri", dark: false, deco: "band", cover: "split", pattern: "circles" },
+  { id: "editorial", name: "Editorial", hint: "black and white with red: history, art, journalism, serious or elegant topics", bg: "FAFAFA", text: "1A1A1A", title: "000000", muted: "757575", accent: "C8102E", accents: ["C8102E", "111827", "6B7280", "D97706"], panel: "EDEDED", titleFont: "Georgia", bodyFont: "Franklin Gothic Book", dark: false, deco: "top", cover: "frame", pattern: "circles" },
+  { id: "violet", name: "Violet", hint: "deep purple and pink: creative, marketing, startups, music", bg: "1E1B4B", text: "E0E7FF", title: "FFFFFF", muted: "A5B4FC", accent: "F472B6", accents: ["F472B6", "818CF8", "FBBF24", "34D399"], panel: "312E81", titleFont: "Trebuchet MS", bodyFont: "Segoe UI", dark: true, deco: "bar", cover: "deep", pattern: "circles" },
+  { id: "ocean", name: "Ocean", hint: "light blue-green: water, travel, health, calm professional topics", bg: "F2FAFC", text: "12303A", title: "0B4F6C", muted: "6B8E99", accent: "0891B2", accents: ["0891B2", "F59E0B", "10B981", "6366F1"], panel: "DDF1F6", titleFont: "Trebuchet MS", bodyFont: "Calibri", dark: false, deco: "top", cover: "split", pattern: "circles" },
+  { id: "slate", name: "Slate", hint: "dark grey, minimal and serious: engineering, finance, data, security", bg: "1F2937", text: "E5E7EB", title: "FFFFFF", muted: "9CA3AF", accent: "60A5FA", accents: ["60A5FA", "FBBF24", "34D399", "F87171"], panel: "374151", titleFont: "Bahnschrift", bodyFont: "Segoe UI", dark: true, deco: "none", cover: "frame", pattern: "grid" },
+  { id: "rose", name: "Rose", hint: "soft blush and plum: fashion, wellbeing, weddings, beauty, design", bg: "FFF5F7", text: "3B1F2B", title: "9D174D", muted: "A98396", accent: "DB2777", accents: ["DB2777", "7C3AED", "F59E0B", "0D9488"], panel: "FCE4EC", titleFont: "Georgia", bodyFont: "Calibri", dark: false, deco: "bar", cover: "light", pattern: "circles" },
+  { id: "sand", name: "Sand", hint: "warm beige and terracotta: architecture, history, culture, crafts, food", bg: "F8F3EA", text: "3A2F25", title: "7C2D12", muted: "9C8B77", accent: "B45309", accents: ["B45309", "166534", "1E40AF", "9F1239"], panel: "EFE5D3", titleFont: "Palatino Linotype", bodyFont: "Calibri", dark: false, deco: "band", cover: "split", pattern: "none" },
+  { id: "graphite", name: "Graphite", hint: "black with a yellow accent, bold: sport, product launches, events, strong claims", bg: "111111", text: "EDEDED", title: "FFFFFF", muted: "9A9A9A", accent: "FACC15", accents: ["FACC15", "F97316", "22D3EE", "A3E635"], panel: "1E1E1E", titleFont: "Bahnschrift", bodyFont: "Segoe UI", dark: true, deco: "bar", cover: "deep", pattern: "none" },
+  { id: "mint", name: "Mint", hint: "fresh light green and teal: startups, sustainability, apps, health tech", bg: "F3FBF7", text: "163329", title: "065F46", muted: "6B9283", accent: "10B981", accents: ["10B981", "6366F1", "F59E0B", "EF4444"], panel: "DDF5E9", titleFont: "Trebuchet MS", bodyFont: "Calibri", dark: false, deco: "top", cover: "light", pattern: "circles" },
+  { id: "royal", name: "Royal", hint: "navy and gold, formal: law, banking, institutions, ceremonies, universities", bg: "FFFFFF", text: "1E293B", title: "1E3A8A", muted: "64748B", accent: "B8860B", accents: ["B8860B", "1E3A8A", "475569", "9F1239"], panel: "EEF2FF", titleFont: "Cambria", bodyFont: "Calibri", dark: false, deco: "band", cover: "frame", pattern: "none" },
+  { id: "paper", name: "Paper", hint: "off-white academic serif: research, theses, lectures, literature, philosophy", bg: "FBFAF6", text: "222222", title: "1A1A1A", muted: "7A7A72", accent: "7F1D1D", accents: ["7F1D1D", "1E3A5F", "5B6B2F", "8A5A00"], panel: "F0EEE6", titleFont: "Garamond", bodyFont: "Georgia", dark: false, deco: "top", cover: "light", pattern: "none" },
+  { id: "neon", name: "Neon", hint: "black with magenta and lime: gaming, nightlife, esports, futuristic, music", bg: "0A0A12", text: "F1F5F9", title: "FFFFFF", muted: "9AA3B8", accent: "F0ABFC", accents: ["F0ABFC", "A3E635", "22D3EE", "FB7185"], panel: "17172A", titleFont: "Bahnschrift", bodyFont: "Segoe UI", dark: true, deco: "top", cover: "split", pattern: "grid" }
+];
