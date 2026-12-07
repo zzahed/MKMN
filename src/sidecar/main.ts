@@ -64,7 +64,7 @@ import { Gateway } from "../core/harness/gateway";
 import { createLiveRun, type LiveRun } from "../core/harness/run";
 import { sString } from "../core/harness/schema";
 import { applyEffort, effectiveEffort, thinkingSupport } from "../core/effort";
-import { DEFAULT_ENDPOINT, geniexVersion, setBackgroundChildHook } from "../core/geniex";
+import { DEFAULT_ENDPOINT, geniexVersion, originsArgs, setBackgroundChildHook } from "../core/geniex";
 import { GeniexGate, parseGeniexCliVersion } from "../core/geniexGate";
 import { NPU_UTIL_SCRIPT, WINDOWS_BUILD_SCRIPT, createNpuMemoryReader, npuReadingFromHost, parseNpuCounters, type NpuReading } from "../core/perf";
 import { BATTERY_SCRIPT, batteryFromHost, batteryPercent, createCachedPowerReader, createHostFirstBatteryReader, parseBattery } from "../core/battery";
@@ -1181,7 +1181,7 @@ async function ensureRouterServer(exe: string): Promise<ServerManager> {
     await routerSrv?.stop().catch(() => undefined);
     const help = (await run(exe, ["serve", "--help"], 10000).catch(() => ({ out: "" }))).out;
     // CPU first, the GPU when the CPU proved too busy (RouterPlacement): read at every start of the server
-    routerSrv = new ServerManager({ exe, host: ROUTER_HOST, computeFn: () => routerPlacement.compute, keepaliveSec: 86_400, extraArgs: () => updateProbeArgs(settings().geniexUpdateCheck, help), adoptExisting: true, adoptIf: (models) => servesRouterModel(models, routerAdoptRefs) });
+    routerSrv = new ServerManager({ exe, host: ROUTER_HOST, computeFn: () => routerPlacement.compute, keepaliveSec: 86_400, extraArgs: () => [...updateProbeArgs(settings().geniexUpdateCheck, help), ...originsArgs(help, ROUTER_HOST)], adoptExisting: true, adoptIf: (models) => servesRouterModel(models, routerAdoptRefs) });
     routerSrv.on("error", () => undefined);
     routerExe = exe;
   }

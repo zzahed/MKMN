@@ -1272,16 +1272,19 @@ fn build_serve_args(
         None
     };
 
-    // NOTE: `--origins` is deliberately NOT sent. Probed against GenieX v0.10.0: the
-    // flag is accepted but only sets CORS headers — it cannot block non-browser
-    // clients (a request with no Origin or a foreign Origin still gets 200), and the
-    // header it emits is a comma-joined origin list (`Access-Control-Allow-Origin:
-    // a,b`), which browsers treat as invalid. MKMN's renderer never talks to the
-    // endpoint directly (everything goes over the Tauri IPC bridge), and the Node
-    // sidecar's requests carry no Origin header, so the flag would restrict nothing
-    // that is not already restricted while risking malformed CORS headers. The
-    // boundary that matters is `--host 127.0.0.1` (loopback-only binding), which is
-    // always sent.
+    // CORS: GenieX's `--origins` defaults to `*`, so without it every web page open in a
+    // browser could read this keyless server's answers (probed on GenieX v0.11.0: a
+    // foreign Origin got `Access-Control-Allow-Origin: *`, and a preflight passed). The
+    // server's own address is the one origin allowed: no web page has it, so a page can
+    // no longer read an answer or send a JSON request. A plain-text POST still reaches the
+    // server (CORS cannot stop a simple request); the loopback-only `--host` stays the
+    // boundary for other programs. MKMN itself never sends an Origin: the renderer goes
+    // through the Tauri bridge and the sidecar's requests carry none. Sent only when the
+    // installed GenieX documents the flag, since an unknown flag stops it from starting.
+    if caps.map(|c| c.supports("--origins")).unwrap_or(false) {
+        args.push("--origins".to_string());
+        args.push(format!("http://{}", host_arg));
+    }
 
     // KV cache type: affects the memory estimate and the real process alike, so it is
     // forwarded (an OOM fallback that claims q4_0 has to actually run q4_0) — but only
@@ -3811,6 +3814,26 @@ while($true){{
         assert_eq!(served_nctx, Some(4096));
         assert_eq!(served_kv.as_deref(), Some("q4_0"));
         assert!(served_kv_in_ram);
+    }
+
+    #[test]
+    fn serve_command_closes_cors_to_web_pages() {
+        // GenieX answers every origin with `Access-Control-Allow-Origin: *` unless told
+        // otherwise, so any page in a browser could read the model server. Its own address
+        // is the one origin allowed: no web page has it.
+        let req = serve_req(Some("org/model"));
+        let (args, _, _, _, rejected) = build_serve_args(&req, "127.0.0.1:18181", "burst", 300, None, false, true, None, Some(&caps_all()));
+        let at = args.iter().position(|a| a == "--origins").expect("--origins is sent");
+        assert_eq!(args[at + 1], "http://127.0.0.1:18181");
+        assert!(rejected.is_empty());
+        // a GenieX that does not document the flag would refuse to start with it: not sent, and not a refused request
+        let mut old = caps_all();
+        old.serve_flags.retain(|f| f != "--origins");
+        let (args, _, _, _, rejected) = build_serve_args(&req, "127.0.0.1:18181", "burst", 300, None, false, true, None, Some(&old));
+        assert!(!args.iter().any(|a| a == "--origins"));
+        assert!(rejected.is_empty());
+        let (args, _, _, _, _) = build_serve_args(&req, "127.0.0.1:18181", "burst", 300, None, false, true, None, None);
+        assert!(!args.iter().any(|a| a == "--origins"));
     }
 
     #[test]
