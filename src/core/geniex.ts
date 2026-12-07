@@ -44,6 +44,15 @@ export function updateProbeArgs(updateCheck: boolean | undefined, serveHelp: str
   return /(^|[^\w-])--skip-update(?![\w-])/m.test(serveHelp) ? ["--skip-update"] : [];
 }
 
+/**
+ * `--origins` set to the server's own address, when the installed GenieX documents the flag. GenieX
+ * answers every origin with `Access-Control-Allow-Origin: *` otherwise, so any web page could read this
+ * keyless server. No page has the server's own origin. An unknown flag would stop GenieX from starting.
+ */
+export function originsArgs(serveHelp: string, host: string): string[] {
+  return /(^|[^\w-])--origins(?![\w-])/m.test(serveHelp) ? ["--origins", `http://${host}`] : [];
+}
+
 export async function geniexVersion(exe: string): Promise<string | null> {
   const r = await run(exe, ["version"], 10000);
   if (r.code !== 0) return null;

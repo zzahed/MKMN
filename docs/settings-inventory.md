@@ -4,7 +4,7 @@ Generated from `src/shared/settingsSchema.ts` — the ONE declaration of every
 stored key. Regenerate with `node scripts/generate-settings-schema.mjs --write`;
 `--check` fails when this file is stale (pinned by `tests/settings-schema.test.ts`).
 
-104 stored keys, 11 groups. A key with **hidden** in its
+106 stored keys, 11 groups. A key with **hidden** in its
 last column has no control of its own, for the reason recorded there; the schema
 still declares its default, so nothing restates one.
 
@@ -21,7 +21,7 @@ still declares its default, so nothing restates one.
 | HUMAIN Fuse | 4 | 3 |
 | HUMAIN Node | 2 | 1 |
 | Voice | 19 | 9 |
-| Developer | 15 | 0 |
+| Developer | 17 | 0 |
 | About | 0 | 0 |
 
 ## Every stored key
@@ -129,6 +129,8 @@ still declares its default, so nothing restates one.
 | `geniexPath` | string | `null` |  | app | advanced | developer | Runtime path | restart | yes — adv-runtime (sec-rt-genies) |
 | `geniexSkippedUpdate` | string | `null` |  | app | advanced | developer | Skipped runtime update | now | hidden — written when the optional runtime update is skipped; a record, not a preference |
 | `geniexUpdateCheck` | boolean | `false` |  | app | advanced | developer | Runtime update check | model-reload | yes — adv-runtime (sec-rt-genies) |
+| `localApiEnabled` | boolean | `false` |  | app | advanced | developer | Local API | now | yes — ? |
+| `localApiPort` | number | `18190` | 1024 – 65535 | app | advanced | developer | Local API port | now | yes — ? |
 | `pinnedGeniexVersion` | model-ref | `null` | a model id, or empty | app | advanced | developer | Pinned version | restart | hidden — declared but never read; kept so old files keep the key |
 | `qairtLib` | string | `""` |  | app | advanced | developer | Runtime libraries | model-reload | yes — adv-runtime (sec-rt-genies) |
 | `runtime` | object | `{}` |  | app | advanced | developer | Engine options | model-reload | hidden — the llama.cpp engine's advanced fields, edited field-by-field in the runtime panel; unset lets the engine decide |

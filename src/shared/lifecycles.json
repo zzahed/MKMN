@@ -103,6 +103,16 @@
       "scan": ["src/core/settingsWriter.ts:SaveState"]
     },
     {
+      "id": "local-api",
+      "title": "Local API for other apps",
+      "owner": "sidecar, renderer",
+      "userVisible": true,
+      "classification": "not-a-machine",
+      "where": "src/core/localApi.ts (`LocalApiState`)",
+      "reason": "A label of whether the listening socket is open: start sets listening or error from the bind result, stop sets off. The saved switch is the only input; there are no other events to guard.",
+      "scan": ["src/core/localApi.ts:LocalApiState"]
+    },
+    {
       "id": "preload",
       "title": "Model preload",
       "owner": "renderer",

@@ -21,6 +21,7 @@ import * as path from "node:path";
 const ALLOWED = new Map([
   ["core/chat.ts", "the transport implementation: the request URLs and the internal delegation live here"],
   ["core/harness/gateway.ts", "the one door: the only module allowed to start a model call"],
+  ["core/localApi.ts", "the local API: it forwards another program's own request to the model server; MKMN starts no model call there and adds no instruction"],
 ]);
 
 function walk(dir: string): string[] {
