@@ -85,6 +85,9 @@ const BUILD_MACHINE_FILES = [
   "core/templates/freefile.ts",
 ];
 
+/** The phases of stepwise (core/build.ts) emit build events too, but its last event is decided in build.ts: no literal final status may appear in them either. */
+const BUILD_PHASE_FILES = ["core/buildRunContext.ts", "core/buildRunPlan.ts", "core/buildRunFiles.ts", "core/buildRunEdit.ts", "core/buildRunWrite.ts", "core/buildRunSessions.ts", "core/buildRunTest.ts", "core/buildRunExplain.ts"];
+
 describe("settle is the only writer of a final status", () => {
   it("the harness settle is imported only by the harness and the named, counted sites", () => {
     // `settle(` as a word also names unrelated local functions (an NPU spec settler, a memory
@@ -113,6 +116,11 @@ describe("settle is the only writer of a final status", () => {
       const hits = src.split("\n").map((l, i) => [i + 1, l] as const).filter(([, l]) => literal.test(l));
       expect(hits.map(([n]) => n), `${r} writes a final status literal`).toEqual([]);
       expect(derived.test(src), `${r} derives its last event from the verdict`).toBe(true);
+    }
+    for (const r of BUILD_PHASE_FILES) {
+      const src = code(path.join(ROOT, r));
+      const hits = src.split("\n").map((l, i) => [i + 1, l] as const).filter(([, l]) => literal.test(l));
+      expect(hits.map(([n]) => n), `${r} writes a final status literal`).toEqual([]);
     }
   });
 
