@@ -87,7 +87,7 @@ still declares its default, so nothing restates one.
 | `reviewerModelId` | model-ref | `null` | a model id, or empty | app | everyday | files | Review model | now | yes — build (sec-build-check) |
 | `reviewRounds` | number | `2` | 1 – 3 | app | advanced | files | Fix rounds | now | yes — build (sec-build-check) |
 | `skillAutoModel` | boolean | `true` |  | app | everyday | files | Follow skill's model | now | yes — build (sec-build-improve) |
-| `skills` | object | `[]` |  | app | advanced | files | Skills | now | hidden — edited on the Customize page; the schema records the stored list |
+| `skills` | object-list | `[]` |  | app | advanced | files | Skills | now | hidden — edited on the Customize page; the schema records the stored list |
 | `writers` | object | `{}` |  | app | advanced | files | Which model writes | now | yes — build (sec-build-writers) |
 | `humainDisabledFeatures` | object | `{}` |  | app | advanced | web | HUMAIN capabilities | now | yes — search (sec-humain-features) |
 | `humainUsdRates` | object | `{}` |  | app | advanced | web | Chat cost estimates | now | yes — search (sec-humain-cost) |

@@ -179,6 +179,10 @@ pub fn value_problem(decl: &crate::settings_defaults::SchemaDecl, v: &Value) -> 
             Some(a) if a.iter().all(Value::is_string) => None,
             _ => bad(String::from("expected a list of words")),
         },
+        "object-list" => match v.as_array() {
+            Some(a) if a.iter().all(Value::is_object) => None,
+            _ => bad(format!("expected a list of settings objects for \"{}\"", decl.key)),
+        },
         "object" => if v.is_object() { None } else { bad(format!("expected a settings object for \"{}\"", decl.key)) },
         _ => None,
     }
@@ -666,6 +670,22 @@ mod tests {
         // a key with a real default still refuses null
         let d = crate::settings_defaults::SCHEMA_DECLS.iter().find(|d| d.key == "closeAction").unwrap();
         assert!(value_problem(d, &Value::Null).is_some());
+    }
+
+    #[test]
+    fn a_saved_skills_list_is_written_and_read_back() {
+        // Skills.tsx saves the person's skills as a LIST; an "object" declaration refused
+        // it ("the change to skills was not saved") and every made or imported skill was lost.
+        let path = test_settings_path("skills-list");
+        let skills = json!([{ "id": "my-recipe", "name": "My recipe", "steps": ["one", "two"] }]);
+        assert_eq!(save_settings_at(&path, json!({ "skills": skills.clone() })).unwrap()["skills"], skills);
+        assert_eq!(read_settings_file_at(&path)["skills"], skills);
+        assert_eq!(checked_get(&load_settings_at(&path), "skills"), skills);
+        // a value that is not a list of objects is still refused
+        let d = crate::settings_defaults::SCHEMA_DECLS.iter().find(|d| d.key == "skills").unwrap();
+        assert!(value_problem(d, &json!({ "a": {} })).is_some());
+        assert!(value_problem(d, &json!(["text"])).is_some());
+        fs::remove_file(&path).unwrap();
     }
 
     #[test]

@@ -8,7 +8,7 @@ use serde_json::Value;
 
 pub struct SchemaDecl {
     pub key: &'static str,
-    /// "boolean" | "string" | "number" | "enum" | "model-ref" | "string-list" | "object"
+    /// "boolean" | "string" | "number" | "enum" | "model-ref" | "string-list" | "object-list" | "object"
     pub kind: &'static str,
     /// The allowed values of an enum; empty otherwise.
     pub values: &'static [&'static str],
@@ -72,7 +72,7 @@ pub static SCHEMA_DECLS: &[SchemaDecl] = &[
     SchemaDecl { key: "agentGoal", kind: "string", values: &[], min: None, max: None },
     SchemaDecl { key: "deckLowPower", kind: "boolean", values: &[], min: None, max: None },
     SchemaDecl { key: "skillAutoModel", kind: "boolean", values: &[], min: None, max: None },
-    SchemaDecl { key: "skills", kind: "object", values: &[], min: None, max: None },
+    SchemaDecl { key: "skills", kind: "object-list", values: &[], min: None, max: None },
     SchemaDecl { key: "removedSkills", kind: "string-list", values: &[], min: None, max: None },
     SchemaDecl { key: "customInstructions", kind: "string", values: &[], min: None, max: None },
     SchemaDecl { key: "customInstructions2", kind: "string", values: &[], min: None, max: None },
