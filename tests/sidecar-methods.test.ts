@@ -1,5 +1,5 @@
 // The sidecar's methods, as registered on its dispatcher. src/sidecar/main.ts keeps start-up
-// and registers seven areas from their own files (src/sidecar/register/*.ts); moving a method
+// and registers eight areas from their own files (src/sidecar/register/*.ts); moving a method
 // between files must not lose, rename or add one. Importing main.ts would start the sidecar, so the registrations are read from the
 // source: every `dispatcher.register("<name>"` under src/sidecar, and every area's
 // `registerX` must be called from main.ts, or its methods would never be registered.
@@ -30,7 +30,8 @@ const METHODS = [
     "hfSearch", "humainKeySaved", "humainModels", "humainOperation", "humainRealtimeClose",
     "humainRealtimeEvents", "humainRealtimeOpen", "humainRealtimeSend", "humainSaveKey", "install",
     "installDynamic", "installDynamicModel", "installRequirement", "knowledgeBuild", "knowledgeForget",
-    "knowledgeStatus", "labStart", "labState", "labStop", "launchSite", "mcpSaveToken", "mcpTest",
+    "knowledgeStatus", "labStart", "labState", "labStop", "launchSite", "localApiApply",
+    "localApiKey", "localApiNewKey", "localApiStatus", "mcpSaveToken", "mcpTest",
     "mcpTokenSaved", "npuReset", "npuResetStatus",
     "npuTestRoster", "npuTestStart", "npuTestState", "npuTestStop", "openEditedCopy", "pickFolder",
     "ping", "preloadGeniexModel", "readMedia", "requirementUpdates", "requirements", "resolveModel",

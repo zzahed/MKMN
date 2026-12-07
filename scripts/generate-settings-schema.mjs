@@ -96,7 +96,7 @@ use serde_json::Value;
 
 pub struct SchemaDecl {
     pub key: &'static str,
-    /// "boolean" | "string" | "number" | "enum" | "model-ref" | "string-list" | "object"
+    /// "boolean" | "string" | "number" | "enum" | "model-ref" | "string-list" | "object-list" | "object"
     pub kind: &'static str,
     /// The allowed values of an enum; empty otherwise.
     pub values: &'static [&'static str],

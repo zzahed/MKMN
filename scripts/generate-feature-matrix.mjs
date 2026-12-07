@@ -99,6 +99,7 @@ const SIDECAR_AREA = (name) => {
   if (/^(knowledge(Status|Build)|vectorModel(Status|Install|Remove))$/.test(name)) return "Knowledge";
   if (name === "wikimediaImage") return "Pictures";
   if (name === "testWebSearch") return "Web search";
+  if (/^localApi/.test(name)) return "Local API";
   return "Host bridge";
 };
 
@@ -126,6 +127,7 @@ const SIDECAR_EVIDENCE = {
   Knowledge: "tests/knowledge-vectors.test.ts (vector path, store, pinned install); tests/multilingual-search.test.tsx; tests/knowledge-panel.test.ts; tests/knowledge-lifecycle.test.ts",
   Pictures: "tests/wikimedia.test.ts",
   "Web search": "manual check (needs a provider)",
+  "Local API": "tests/local-api.test.ts (off state, 127.0.0.1 binding, key on every route, Host and Origin refused, streaming, the chat's preemption)",
   "Host bridge": "tests/sidecarProtocol.test.ts; tests/runtime-contracts.test.ts"
 };
 

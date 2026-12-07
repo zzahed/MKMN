@@ -29,6 +29,7 @@ export type SettingType =
   | "enum"
   | "model-ref"
   | "string-list"
+  | "object-list"
   | "object";
 
 /** The groups of the Settings page, in their fixed order. */
@@ -118,6 +119,18 @@ export const SETTINGS_SCHEMA = [
     label: "Developer tools", description: "Show the Developer group with its tests and panels.",
     oldWords: ["developer mode", "advanced tools", "show developer"],
     legacy: { tab: "adv-system", section: "sec-sys-devtools" },
+  },
+  {
+    key: "localApiEnabled", type: "boolean", default: false,
+    scope: "app", level: "advanced", group: "developer", applies: "now",
+    label: "Local API", description: "Let other apps on this PC use your local models with a key.",
+    oldWords: ["api server", "openai compatible", "openai api", "local server", "1337", "jan"],
+  },
+  {
+    key: "localApiPort", type: "number", default: 18190, min: 1024, max: 65535,
+    scope: "app", level: "advanced", group: "developer", applies: "now",
+    label: "Local API port", description: "The port other apps call on 127.0.0.1.",
+    oldWords: ["api port", "server port"],
   },
   {
     key: "migrateLegacyData", type: "boolean", default: false,
@@ -510,7 +523,7 @@ export const SETTINGS_SCHEMA = [
     legacy: { tab: "build", section: "sec-build-improve" },
   },
   {
-    key: "skills", type: "object", default: [],
+    key: "skills", type: "object-list", default: [],
     scope: "app", level: "advanced", group: "files", applies: "now",
     label: "Skills", description: "The step-by-step recipes you made or imported.",
     hidden: "edited on the Customize page; the schema records the stored list",
@@ -894,6 +907,10 @@ export function valueProblem(decl: SettingDecl, v: unknown): string | null {
       return Array.isArray(v) && v.every((x) => typeof x === "string")
         ? null
         : "expected a list of words";
+    case "object-list":
+      return Array.isArray(v) && v.every((x) => x !== null && typeof x === "object" && !Array.isArray(x))
+        ? null
+        : `expected a list of settings objects for "${decl.key}"`;
     case "object":
       return v !== null && typeof v === "object" && !Array.isArray(v)
         ? null
@@ -920,7 +937,7 @@ export function readNum<K extends Extract<SchemaEntry, { type: "number" }>["key"
   return readSetting(s, key) as number;
 }
 
-/** Objects (the writers map, the Dynamic model's choices, the skills list) have
+/** Objects and object lists (the writers map, the Dynamic model's choices, the skills list) have
  *  editors that own their shape; this reads the stored object the way the app
  *  acts on it — the schema's default when absent or not an object. */
 export function readObj<T = unknown>(s: SettingsInput, key: string): T {

@@ -8,7 +8,7 @@ use serde_json::Value;
 
 pub struct SchemaDecl {
     pub key: &'static str,
-    /// "boolean" | "string" | "number" | "enum" | "model-ref" | "string-list" | "object"
+    /// "boolean" | "string" | "number" | "enum" | "model-ref" | "string-list" | "object-list" | "object"
     pub kind: &'static str,
     /// The allowed values of an enum; empty otherwise.
     pub values: &'static [&'static str],
@@ -20,6 +20,8 @@ pub static SCHEMA_DECLS: &[SchemaDecl] = &[
     SchemaDecl { key: "appearance", kind: "enum", values: &["light", "dark", "system"], min: None, max: None },
     SchemaDecl { key: "closeAction", kind: "enum", values: &["quit", "tray"], min: None, max: None },
     SchemaDecl { key: "developer", kind: "boolean", values: &[], min: None, max: None },
+    SchemaDecl { key: "localApiEnabled", kind: "boolean", values: &[], min: None, max: None },
+    SchemaDecl { key: "localApiPort", kind: "number", values: &[], min: Some(1024.0), max: Some(65535.0) },
     SchemaDecl { key: "migrateLegacyData", kind: "boolean", values: &[], min: None, max: None },
     SchemaDecl { key: "closeNoticeOff", kind: "boolean", values: &[], min: None, max: None },
     SchemaDecl { key: "uiZoom", kind: "number", values: &[], min: Some(0.5), max: Some(2.0) },
@@ -73,7 +75,7 @@ pub static SCHEMA_DECLS: &[SchemaDecl] = &[
     SchemaDecl { key: "agentGoal", kind: "string", values: &[], min: None, max: None },
     SchemaDecl { key: "deckLowPower", kind: "boolean", values: &[], min: None, max: None },
     SchemaDecl { key: "skillAutoModel", kind: "boolean", values: &[], min: None, max: None },
-    SchemaDecl { key: "skills", kind: "object", values: &[], min: None, max: None },
+    SchemaDecl { key: "skills", kind: "object-list", values: &[], min: None, max: None },
     SchemaDecl { key: "removedSkills", kind: "string-list", values: &[], min: None, max: None },
     SchemaDecl { key: "customInstructions", kind: "string", values: &[], min: None, max: None },
     SchemaDecl { key: "customInstructions2", kind: "string", values: &[], min: None, max: None },
@@ -137,6 +139,8 @@ static DEFAULTS_JSON: &str = r#"
         "appearance": "system",
         "closeAction": "quit",
         "developer": false,
+        "localApiEnabled": false,
+        "localApiPort": 18190,
         "migrateLegacyData": false,
         "closeNoticeOff": false,
         "uiZoom": 1,

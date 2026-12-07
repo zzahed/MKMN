@@ -344,6 +344,11 @@ export interface MkmnApi {
     upload?: import("./humain").HumainUpload): Promise<import("./humain").HumainResult>;
   pickGeniex(): Promise<string | null>;
   runtimeInfo(): Promise<RuntimeInfo>;
+  /** The local API other apps call: start or stop it from the saved settings, its status, the key, a new key. */
+  localApiApply(): Promise<import("../core/localApi").LocalApiStatus>;
+  localApiStatus(): Promise<import("../core/localApi").LocalApiStatus>;
+  localApiKey(): Promise<string>;
+  localApiNewKey(): Promise<string>;
   /** Downloads the llama.cpp build for this PC and the chosen target. Progress arrives through onSetup (step "llama"). */
   installLlamaServer(): Promise<void>;
   pickLlamaServer(): Promise<string | null>;
