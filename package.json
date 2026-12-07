@@ -63,7 +63,7 @@
     "jsdom": "^31.0.1",
     "katex": "^0.19.0",
     "lucide-static": "^1.87.0",
-    "mermaid": "^12.3.0",
+    "mermaid": "^12.4.1",
     "prettier": "^3.10.2",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "typescript-compiler": "npm:typescript@7.0.2",
