@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "mock-ui",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["exec", "vite", "--port", "5199", "--strictPort", "--host", "127.0.0.1"],
+      "port": 5199
+    }
+  ]
+}
