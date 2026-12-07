@@ -79,6 +79,7 @@ const SIDECAR_AREA = (name) => {
   if (/^agent(Run|StopRun|DocEdit)$/.test(name)) return "Computer Use";
   if (/^voice|^saveVoice|^transcribe|^speak|^cancelSpeak/.test(name)) return "Voice";
   if (/^router/.test(name)) return "Router";
+  if (/^mcp/.test(name)) return "Tool servers (MCP)";
   if (/^bench/.test(name)) return "Benchmark";
   if (/^npu/.test(name)) return "NPU";
   if (/^setup/.test(name)) return "Setup";
@@ -108,6 +109,7 @@ const SIDECAR_EVIDENCE = {
   Voice: "tests/voice.test.ts; tests/bridge-voice.test.ts; tests/voiceSpeech.test.ts",
   Chat: "tests/bridge-chat.test.ts; tests/core-chat-orchestrator.test.ts",
   Router: "tests/router.test.ts",
+  "Tool servers (MCP)": "tests/mcp.test.ts",
   Setup: "tests/setup.test.ts; tests/bridge-setup.test.ts",
   Requirements: "tests/requirements.test.ts; tests/requirement-updates.test.ts; tests/requirements-panel.test.tsx",
   Updates: "tests/bridge-setup.test.ts (contract only)",
@@ -297,6 +299,7 @@ export function matrixText(root = process.cwd()) {
     ["English and Arabic only, with a named allowlist", "tests/language.test.ts; node scripts/check-language.mjs", "PASS"],
     ["Full automated suite", "pnpm typecheck; pnpm test; cargo test", "Automated release checks"],
     ["Version 0.0.3-rc.5 in every manifest", "tests/version.test.ts", "CONTRACT"],
+    ["Tool servers (MCP): add in Settings, list tools, each chat call approved first", "tests/mcp.test.ts; tests/console-hygiene.test.ts", "CONTRACT"],
     ["HUMAIN chat, secure credentials and provider selection", "tests/humain.test.ts; tests/humain-settings.test.tsx; tests/humain-model-selection.test.ts; tests/chat-send-guard.test.tsx", "CONTRACT"],
     ["Grouped Settings, provider search, keyboard navigation and chat location", "tests/settings-ui.test.ts; tests/navigation.test.tsx; tests/chat-send-guard.test.tsx; tests/brandAssets.test.ts", "CONTRACT"],
   ];

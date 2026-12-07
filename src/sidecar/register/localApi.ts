@@ -27,7 +27,8 @@ export interface LocalApiDeps {
   keyStore?: { read(): Promise<string | null>; write(key: string): Promise<void> };
 }
 
-const WHAT = "the local API key";
+/** How the DPAPI helper names this credential in its errors. */
+const WHAT = "local API";
 
 /** The DPAPI-sealed key file under the config folder. */
 export function dpapiKeyStore(configDir: string) {
@@ -36,7 +37,7 @@ export function dpapiKeyStore(configDir: string) {
     async read(): Promise<string | null> {
       const sealed = await fs.readFile(file, "utf8").catch((e: NodeJS.ErrnoException) => {
         if (e.code === "ENOENT") return null;
-        throw new Error(`Windows could not read ${WHAT}.`);
+        throw new Error("Windows could not read the local API key.");
       });
       return sealed ? transform(sealed, false, WHAT) : null;
     },

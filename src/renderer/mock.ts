@@ -387,6 +387,15 @@ export function installMockIfNeeded() {
     humainRealtimeClose: async () => {},
     humainKeySaved: async () => false,
     humainSaveKey: async () => { throw new Error("Credential storage requires the desktop app."); },
+    // a made-up tool server: "Test" lists two tools; nothing is started in the browser
+    mcpTest: async (server) => server.transport === "stdio" && /fail/i.test(server.command ?? "")
+      ? { ok: false, error: `${server.command} was not found. Is it installed and on the PATH?` }
+      : { ok: true, tools: [
+        { server: server.id, name: "read_file", description: "Read a text file from an allowed folder.", inputSchema: { type: "object", properties: { path: { type: "string" } }, required: ["path"] } },
+        { server: server.id, name: "list_directory", description: "List the files in a folder.", inputSchema: { type: "object", properties: { path: { type: "string" } }, required: ["path"] } },
+      ] },
+    mcpTokenSaved: async () => false,
+    mcpSaveToken: async () => { throw new Error("Credential storage requires the desktop app."); },
     humainModels: async () => [],
     humainOperation: async () => ({ type: "json", value: null }),
     pickGeniex: async () => null,

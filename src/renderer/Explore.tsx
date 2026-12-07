@@ -175,13 +175,15 @@ export function Explore({ query, onOpen, busy }: { query: string; onOpen: (input
   // Every row with the kinds it has, read once per result set; the counts and the list both come from this.
   const savedList = Object.values(saved);
   const toggleSaved = (r: BrowseRow) => setSaved((cur) => { const n = { ...cur }; if (n[keyOf(r)]) delete n[keyOf(r)]; else n[keyOf(r)] = r; storeSaved(n); return n; });
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   // Saved mode searches the models you kept (as they were when you saved them), not the network.
-  const pool = savedOnly ? savedList.filter((r) => words.every((w) => r.repo.toLowerCase().includes(w))) : res?.rows ?? [];
+  const pool = useMemo(() => {
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    return savedOnly ? Object.values(saved).filter((r) => words.every((w) => r.repo.toLowerCase().includes(w))) : res?.rows ?? [];
+  }, [res, savedOnly, saved, query]);
   const all = useMemo(() => pool.map((r) => ({
     r,
     caps: new Set(capabilities({ id: r.repo, name: r.repo, repo: r.repo, architecture: r.architecture ?? undefined, isMoe: r.isMoe, tags: r.tags, pipeline: r.pipeline, engine: r.engine, contextLength: r.contextLength }).map((c) => c.id))
-  })), [res, savedOnly, saved, query]);
+  })), [pool]);
   const inSize = (r: BrowseRow) => !sizeActive || (r.paramsB !== null && r.paramsB >= size[0] && (size[1] >= SIZE_MAX || r.paramsB <= size[1]));
   const okTypes = (caps: Set<CapId>, t: Partial<Record<CapId, Mode>>) => (Object.entries(t) as [CapId, Mode][]).every(([id, m]) => (m === "need") === caps.has(id));
   const countOf = (pred: (x: (typeof all)[number]) => boolean) => all.filter(pred).length;

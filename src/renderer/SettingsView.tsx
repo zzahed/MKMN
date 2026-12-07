@@ -1,5 +1,6 @@
 import { Requirements } from "./Requirements";
 import { HumainSettings } from "./HumainSettings";
+import { McpSettings } from "./McpSettings";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { api } from "./api";
 import { RadioSeg } from "./RadioSeg";
@@ -1631,6 +1632,7 @@ export function SettingsView({ settings, hw, info, server, voice, items, onSave,
         <label className="check"><input type="checkbox" checked={readBool(settings, "toolsOnCommand")} onChange={(e) => void save({ toolsOnCommand: !!e.target.checked })} /> Tools run only on a slash command (/agents, /build…) instead of by themselves <Dot c={changed} k="toolsOnCommand" /></label>
         <div className="muted small">On: a plain message is a plain chat — no tool runs unless the message starts with a command.</div>
       </section>
+      <McpSettings settings={settings} save={save} dot={<Dot c={changed} k="mcpServers" />} />
       <section id="sec-chats-agents" tabIndex={-1}>
         <h2>Sub-agents <Dot c={changed} k="subagents" /></h2>
         <p className="muted small">Lets a big job be split into parts done one after another. Offered only when the request asks for it or splits into independent parts.</p>

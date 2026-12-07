@@ -72,6 +72,7 @@ import { FOUNDRY_MIN_TOKENS } from "./benchRunner";
 import { appendInstructions, type InstructionBlock, type Relevance } from "./prompts";
 import { folderInstructions, type FolderCall } from "./folderTools";
 import { runFolderCall } from "./folderRun";
+import type { McpChat } from "./mcpTools";
 import { ref as entryRef } from "./catalog";
 
 export type Served = {
@@ -113,6 +114,8 @@ export interface ChatHost {
   recordSpeed(e: CatalogEntry, tokPerSec: number | null, tokens: number): void;
   /** The folder a project points at, if any (read from the request: the project lives in the renderer). */
   folderOf(opts: ChatOptions): string | null;
+  /** The tools of the user's tool servers (MCP), and the way to call one: the host asks the user to approve each call. Absent or null: no tool servers. */
+  mcpTools?(signal: AbortSignal): Promise<McpChat | null>;
   figure(lang: "mermaid" | "chart", raw: string, signal?: AbortSignal): Promise<Pic | null>;
   /** One slide's page drawn in a hidden window, with what is wrong in it. Absent when this host cannot draw slides: the deck build then judges every slide by the app's own layout measure only and says so, it never claims a render. */
   renderSlide?(html: string): Promise<RenderResult>;
@@ -727,7 +730,7 @@ export async function runChatOrchestrator(host: ChatHost, id: string, entryId: s
     // prepare (src/core/chatPrepare.ts): the "/" tool words come off the message, and the turn's tools are decided
     const prepared = prepareTurn(settings, messages, opts);
     messages = prepared.messages;
-    const { onCommand, asked, agentsOptIn, useLoop, useCheck, useBuild } = prepared;
+    const { onCommand, asked, agentsOptIn, useLoop, useCheck, useBuild, useMcp } = prepared;
     // "Dynamic" is a team: this request is sorted into a kind of task and handed to the team's best installed model for it
     if (host.benchRunning()) throw new Error("A benchmark is using the NPU. Stop it in Settings, Developer settings, or wait for it to finish.");
     let team = isDynamicId(entryId) ? await dynamicTeam(host, entryId, messages, !onCommand) : null;
@@ -847,6 +850,8 @@ export async function runChatOrchestrator(host: ChatHost, id: string, entryId: s
     }
     // a project can point at a folder on this computer: the model may list, read and search it, nothing else
     const folder = host.folderOf(opts);
+    // the tools of the tool servers the user added (MCP): every call is approved by the user, in the host
+    const mcp = useMcp && host.mcpTools ? await host.mcpTools(ac.signal).catch((e: Error) => { console.error(`[chat] ${id}: tool servers: ${e.message}`); return null; }) : null;
     // The tools' instructions (search, pictures, sub-agents, a folder) are the registry's appends: they take
     // what is left of the served window after the whole request so far, and are dropped whole when nothing
     // fits — a tool whose rules do not fit still works, the request just does not carry its rules.
@@ -1173,7 +1178,7 @@ export async function runChatOrchestrator(host: ChatHost, id: string, entryId: s
     if ((verification || percentageLookup || periodLookup) && hasSources) {
       lean = withSystem(lean, "Check the source text directly. Treat earlier assistant replies as unverified. For every percentage, amount, date or reported figure, quote and cite the passage that explicitly links it to the named entity and, when one is named, its reporting period. If the passages disagree, say so and quote each. If the source is missing or inconclusive, say you could not verify the figure.");
     }
-    const appendRel: Relevance = { artifacts: false, office: false, drawn: false, visual: null, web: false, images: false, agents: useAgents, citations: loadedSections.length > 0 };
+    const appendRel: Relevance = { artifacts: false, office: false, drawn: false, visual: null, web: false, images: false, agents: useAgents, citations: loadedSections.length > 0, ...(mcp?.tools.length ? { mcp: mcp.tools } : {}) };
     const appendExtras: InstructionBlock[] = folder ? [{ name: "folder", priority: 52, when: () => true, text: folderInstructions(folder) }] : [];
     // `lean` already carries the renderer's system message: measuring it once is the whole request so far.
     const appends = appendInstructions(appendRel, ctxTokens, promptTokens(lean), appendExtras);
@@ -1355,7 +1360,7 @@ export async function runChatOrchestrator(host: ChatHost, id: string, entryId: s
         const u = r.messages[at];
         msgs = tools(note && typeof u?.content === "string" ? r.messages.map((m, i) => (i === at ? { ...m, content: `${u.content}${note}` } : m)) : r.messages);
       }
-      yield* orchestrate({ id, messages: msgs, subagents: useAgents, stream, signal: ac.signal, folder: lookInFolder, ownRun: agentOwnRun });
+      yield* orchestrate({ id, messages: msgs, subagents: useAgents, stream, signal: ac.signal, folder: lookInFolder, mcp: mcp?.tools.length ? (c) => mcp.call(c) : undefined, ownRun: agentOwnRun });
     };
     let answer = "";
     let done: ChatEvent | null = null;

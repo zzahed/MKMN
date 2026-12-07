@@ -834,6 +834,7 @@ export function Chat(props: {
   useEffect(() => { setInput(loadDraft(conv.id)); setEditing(null); setAway(false); stick.current = true; focusSoon(); }, [conv.id]);
   // the box grows with its text up to 40% of the window, then scrolls; it eases between heights
   const empty = conv.turns.length === 0;
+  const hasSelected = !!props.selected;
   useLayoutEffect(() => {
     const el = taRef.current;
     if (!el) return;
@@ -844,7 +845,7 @@ export function Chat(props: {
     el.style.height = `${prev}px`;
     void el.offsetHeight; // commit the old height so the change below animates
     el.style.height = `${g.height}px`;
-  }, [input, empty, !!props.selected]);
+  }, [input, empty, hasSelected]);
   /** The charts and pictures of the answer being spoken: shown on the voice screen, which covers the chat. */
   const lastTurn = conv.turns[conv.turns.length - 1];
   const shownVisuals = voiceOn && lastTurn?.role === "assistant" ? visualsOf(lastTurn.content) : "";

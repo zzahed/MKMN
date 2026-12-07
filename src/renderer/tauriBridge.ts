@@ -1148,6 +1148,9 @@ export function createTauriApi(): MkmnApi {
     humainRealtimeClose: (session) => sidecarCall("humainRealtimeClose", session),
     humainKeySaved: (credential) => sidecarCall("humainKeySaved", credential),
     humainSaveKey: (credential, key) => sidecarCall("humainSaveKey", credential, key),
+    mcpTest: (server) => sidecarCall("mcpTest", server),
+    mcpTokenSaved: (id) => sidecarCall("mcpTokenSaved", id),
+    mcpSaveToken: (id, token) => sidecarCall("mcpSaveToken", id, token),
     humainModels: (provider) => sidecarCall("humainModels", provider),
     humainOperation: (provider, method, path, body, upload) =>
       invoke("sidecar_call", { method: "humainOperation", args: [provider, method, path, body ?? null, upload ?? null] }),

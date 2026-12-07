@@ -6,7 +6,8 @@ import { LocalApi, LocalApiError, hostAllowed, keyMatches, newLocalApiKey, type 
 import { RuntimeLeaseManager } from "../src/core/lease";
 import { SETTINGS_SCHEMA, readBool, readSetting } from "../src/shared/settingsSchema";
 
-const KEY = "mkmn-test-key-0123456789";
+// made at run time: no key-shaped text is kept in the repository
+const KEY = newLocalApiKey();
 
 /** A stand-in model server, given to the API as its fetch: answers chat completions, streaming or not. */
 function upstream() {

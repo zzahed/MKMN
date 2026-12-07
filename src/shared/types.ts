@@ -631,6 +631,8 @@ export interface Settings {
   /** Ids of the default skills the person uninstalled (Customize > Skills); they can be put back. */
   removedSkills?: string[];
   skills?: import("../core/skills").Skill[];
+  /** The tool servers (MCP) the person added; a chat may call their tools after approval. */
+  mcpServers?: Record<string, import("./mcp").McpServer>;
   /** Choosing a skill switches to the model it recommends when that model is installed (default on). */
   skillAutoModel?: boolean;
   /** Thinking level chosen in the model menu; applied to models that can think. */

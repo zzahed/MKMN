@@ -6,9 +6,9 @@ import type { HumainProvider } from "../shared/humain";
 
 const credentials = new Set(["fuse", "node"]);
 
-/** Seals (encrypt) or opens a string with Windows DPAPI for the current user. `what` names it in errors. */
-export function transform(value: string, encrypt: boolean, what = "the HUMAIN credential"): Promise<string> {
-  if (process.platform !== "win32") throw new Error(`Storing ${what} requires Windows.`);
+/** Seals (encrypt) or opens a text with Windows DPAPI for the current user. Also used for tool-server tokens (./mcp.ts). */
+export function transform(value: string, encrypt: boolean, what = "HUMAIN"): Promise<string> {
+  if (process.platform !== "win32") throw new Error(`${what} credential storage requires Windows.`);
   const script = encrypt
     ? "[Convert]::ToBase64String([Security.Cryptography.ProtectedData]::Protect([Text.Encoding]::UTF8.GetBytes($v),$null,'CurrentUser'))"
     : "[Text.Encoding]::UTF8.GetString([Security.Cryptography.ProtectedData]::Unprotect([Convert]::FromBase64String($v),$null,'CurrentUser'))";
@@ -18,7 +18,7 @@ export function transform(value: string, encrypt: boolean, what = "the HUMAIN cr
       { windowsHide: true, stdio: ["pipe", "pipe", "ignore"], signal: AbortSignal.timeout(15_000) });
     let output = "";
     child.stdout.setEncoding("utf8").on("data", (chunk: string) => { output += chunk; });
-    const failed = () => reject(new Error(`Windows could not access ${what}.`));
+    const failed = () => reject(new Error(`Windows could not access the ${what} credential.`));
     child.on("error", failed);
     child.stdin.on("error", failed);
     child.on("close", (code) => code === 0 && output ? resolve(output) : failed());
