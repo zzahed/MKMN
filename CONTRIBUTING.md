@@ -30,8 +30,17 @@ Every pull request runs `.github/workflows/ci.yml`. It has five jobs:
 - `windows-arm64-tests`: the test suite with coverage and the Rust checks on Windows ARM64. Coverage must stay at or above the thresholds in `vitest.config.mts`; raise them when coverage rises (`pnpm test --coverage` shows the numbers)
 - `security`: the dependency audits and a secret scan
 
-CI must pass before a pull request is merged. The repository owner turns on
-branch protection for `main` so that `lint-type` and `unit` are required.
+Every pull request also runs `.github/workflows/codeql.yml`: code scanning of the
+TypeScript and JavaScript code, the Rust host and the workflows. It has one job per
+language, `analyze (javascript-typescript)`, `analyze (rust)` and
+`analyze (actions)`, and GitHub adds a `CodeQL` check that fails when the pull
+request brings in a new code scanning alert. Fix the alert, or, if it is a false
+positive, dismiss it in the Security tab with the reason.
+
+CI must pass before a pull request is merged. Branch protection on `main` requires
+all of these checks: `lint-type`, `unit (1)`, `unit (2)`, `unit (3)`, `e2e`,
+`windows-arm64-tests`, `security`, the three `analyze` jobs and `CodeQL`. A pull
+request does not have to be up to date with `main` to merge.
 
 ## UI work without a Snapdragon laptop
 
