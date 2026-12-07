@@ -15,7 +15,7 @@ const ready = (v?: Partial<ServerStatus["hardwareVerification"]>): ServerStatus 
      hardwareVerification: { verifiedNpu: false, cpuFallbackDetected: false, executionTarget: "", powerModeActive: "", ...v } }) as ServerStatus;
 
 const read = (p: string) => readFileSync(p, "utf8");
-const sv = read("src/renderer/SettingsView.tsx") + read("src/renderer/HumainSettings.tsx");
+const sv = read("src/renderer/SettingsView.tsx") + read("src/renderer/HumainSettings.tsx") + read("src/renderer/McpSettings.tsx");
 const rp = read("src/renderer/RuntimePanel.tsx");
 const css = read("src/renderer/styles.css");
 
