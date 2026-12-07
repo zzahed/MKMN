@@ -29,6 +29,7 @@ export type SettingType =
   | "enum"
   | "model-ref"
   | "string-list"
+  | "object-list"
   | "object";
 
 /** The groups of the Settings page, in their fixed order. */
@@ -510,7 +511,7 @@ export const SETTINGS_SCHEMA = [
     legacy: { tab: "build", section: "sec-build-improve" },
   },
   {
-    key: "skills", type: "object", default: [],
+    key: "skills", type: "object-list", default: [],
     scope: "app", level: "advanced", group: "files", applies: "now",
     label: "Skills", description: "The step-by-step recipes you made or imported.",
     hidden: "edited on the Customize page; the schema records the stored list",
@@ -894,6 +895,10 @@ export function valueProblem(decl: SettingDecl, v: unknown): string | null {
       return Array.isArray(v) && v.every((x) => typeof x === "string")
         ? null
         : "expected a list of words";
+    case "object-list":
+      return Array.isArray(v) && v.every((x) => x !== null && typeof x === "object" && !Array.isArray(x))
+        ? null
+        : `expected a list of settings objects for "${decl.key}"`;
     case "object":
       return v !== null && typeof v === "object" && !Array.isArray(v)
         ? null
@@ -920,7 +925,7 @@ export function readNum<K extends Extract<SchemaEntry, { type: "number" }>["key"
   return readSetting(s, key) as number;
 }
 
-/** Objects (the writers map, the Dynamic model's choices, the skills list) have
+/** Objects and object lists (the writers map, the Dynamic model's choices, the skills list) have
  *  editors that own their shape; this reads the stored object the way the app
  *  acts on it — the schema's default when absent or not an object. */
 export function readObj<T = unknown>(s: SettingsInput, key: string): T {
