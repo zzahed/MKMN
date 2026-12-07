@@ -18,13 +18,16 @@ export default defineConfig({
       include: ["src/**/*.{ts,tsx}"],
       exclude: ["src/**/*.generated.ts", "src/renderer/mock*.ts", "src/renderer/vite-env.d.ts"],
       reporter: ["text-summary", "html", "lcov", "json-summary"],
-      // A ratchet: each number is the measured baseline less 1 (full suite on Windows ARM64,
-      // 2026-11-23: statements 73.18, branches 63.75, functions 64.71, lines 78.46). Raise a
+      // A ratchet: each number is the measured baseline rounded down (full suite on Windows ARM64,
+      // 2026-12-07: statements 78.13, branches 70.36, functions 70.88, lines 83.09). Raise a
       // number when coverage rises; never lower one to let a change in. A critical file has a
       // floor only for the measures its baseline already meets. The security-critical files
-      // below all meet the quality plan's floors (lines 95, branches 90) since 2026-11-23.
+      // below all meet the quality plan's floors (lines 95, branches 90) since 2026-11-23;
+      // chart.ts and sheet.ts (the chart and spreadsheet formula engines) since 2026-12-07.
       thresholds: {
-        statements: 72, branches: 62, functions: 63, lines: 77,
+        statements: 77, branches: 70, functions: 70, lines: 82,
+        "src/core/chart.ts": { lines: 95, branches: 90 },
+        "src/core/sheet.ts": { lines: 95, branches: 90 },
         "src/core/approval.ts": { lines: 95, branches: 90 },
         "src/core/installerTrust.ts": { lines: 95, branches: 90 },
         "src/core/isolate.ts": { lines: 95, branches: 90 },
