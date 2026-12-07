@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -48,6 +48,8 @@ let host: FoundryHost | null;
 let entries: ReturnType<typeof vi.fn>;
 let d: SidecarDispatcher;
 let released: string[];
+/** A private folder per test for the files it writes (never a guessable name in the shared temp folder). */
+let scratch: string;
 const call = async (method: string, ...args: unknown[]) => {
   const r = await d.respond({ t: "req", id: "1", method, args });
   if (!r.ok) throw new Error(r.error);
@@ -59,7 +61,9 @@ beforeEach(() => {
   entries = vi.fn(async () => []);
   d = new SidecarDispatcher();
   released = [];
+  scratch = fs.mkdtempSync(path.join(os.tmpdir(), "mkmn-"));
   const owner = new NpuOwner({ geniex: async () => { released.push("geniex"); }, foundry: async () => { released.push("foundry"); } });
+afterEach(() => { fs.rmSync(scratch, { recursive: true, force: true }); });
   registerFoundry(d, { foundryHost: async () => host, foundryEntries: entries as never, npuOwner: owner });
 });
 
@@ -170,22 +174,19 @@ describe("Foundry Local installed", () => {
     const lease = runtimeLease.acquire("chat", "test")!;
     try {
       expect(await call("foundryModelLoad", "phi")).toMatchObject({ ok: false, message: expect.stringMatching(/model task is running/) });
-      const file = path.join(os.tmpdir(), `mkmn-fl-${Date.now()}.wav`);
+      const file = path.join(scratch, "a.wav");
       fs.writeFileSync(file, "x");
-      try { expect(await call("foundryTranscribe", { file })).toMatchObject({ ok: false, error: expect.stringMatching(/model task is running/) }); }
-      finally { fs.rmSync(file, { force: true }); }
+      expect(await call("foundryTranscribe", { file })).toMatchObject({ ok: false, error: expect.stringMatching(/model task is running/) });
     } finally { lease.release(); }
   });
 
   it("transcribes an audio file that exists", async () => {
     expect(await call("foundryTranscribe", { file: "Z:/none.wav" })).toMatchObject({ ok: false, error: expect.stringMatching(/does not exist/) });
     expect(await call("foundryTranscribe", { file: os.tmpdir() })).toMatchObject({ ok: false });
-    const file = path.join(os.tmpdir(), `mkmn-fl-${Date.now()}.wav`);
+    const file = path.join(scratch, "a.wav");
     fs.writeFileSync(file, "x");
-    try {
-      expect(await call("foundryTranscribe", { file, model: "whisper", language: 5 })).toEqual({ ok: true, text: "hello" });
-      expect(host!.transcribe).toHaveBeenCalledWith({ file, model: "whisper", language: undefined });
-    } finally { fs.rmSync(file, { force: true }); }
+    expect(await call("foundryTranscribe", { file, model: "whisper", language: 5 })).toEqual({ ok: true, text: "hello" });
+    expect(host!.transcribe).toHaveBeenCalledWith({ file, model: "whisper", language: undefined });
   });
 
   it("gives an empty catalog when discovery fails", async () => {
